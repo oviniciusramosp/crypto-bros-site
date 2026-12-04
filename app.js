@@ -15,6 +15,7 @@ const THEME_KEY = 'cb-theme'; // 'light' | 'dark' | absent(=system)
 const AVATAR_KEY = 'cb-avatar';
 const NAME_KEY = 'cb-name';
 const EMAIL_KEY = 'cb-email';
+const LIQUIDATION_DRAFT_KEY = 'cb-liquidation-draft';
 const READING_SETTINGS_KEY = 'cb-reading-settings';
 const HISTORY_PAGE_SIZE = 5;
 
@@ -24,7 +25,7 @@ const isLoggedIn = () => !!getSession();
 const isLocalHost = () => location.hostname === 'localhost' || location.hostname === '127.0.0.1';
 /** Mock feed (no API). Only when local AND we still have no session after dev bootstrap. */
 const isPreview = () => isLocalHost() && !getSession();
-const GATED_VIEWS = { lessons: 1, glossary: 1, dca: 1, pos: 1 };
+const GATED_VIEWS = { lessons: 1, glossary: 1, dca: 1, pos: 1, liquidation: 1 };
 const isGatedView = (view) => !!GATED_VIEWS[view];
 
 function readReadingSettings() {
@@ -225,6 +226,7 @@ function applySidebarLabels() {
     { id: 'sidebar-glossary', label: I18N.t('menu.glossary.title'), iconHtml: GLOSSARY_ICON },
     { id: 'sidebar-dca', label: I18N.t('menu.dca.title'), iconHtml: DCA_ICON },
     { id: 'sidebar-pos', label: I18N.t('menu.pos.title'), iconHtml: POS_ICON },
+    { id: 'sidebar-liquidation', label: I18N.t('liquidation.title'), iconHtml: LIQUIDATION_ICON },
   ];
   for (const item of items) {
     const btn = $(item.id);
@@ -364,6 +366,7 @@ function onLangChange(lang) {
   // Calculators only need strings re-rendered (no Notion re-fetch).
   if (currentView === 'dca') loadDcaPage();
   else if (currentView === 'pos') loadPosPage();
+  else if (currentView === 'liquidation') loadLiquidationPage();
 
   // Language picks a different Notion row set — drop the active filter so we do not
   // re-query a PT tag name against EN posts (or vice-versa). Rebuild pills so the
@@ -373,7 +376,7 @@ function onLangChange(lang) {
   if (feedTags.length) renderTags();
   if (currentView === 'lessons' && isLoggedIn()) loadLessons();
   else if (currentView === 'glossary' && isLoggedIn()) loadGlossaryPage();
-  else if (currentView === 'dca' || currentView === 'pos') { /* already reloaded above */ }
+  else if (['dca', 'pos', 'liquidation'].includes(currentView)) { /* already reloaded above */ }
   else if (currentView === 'library') renderLibraryPage(); // blurbs are per-language
   else loadFeed();
 }
@@ -554,6 +557,7 @@ function initGoogle() {
   });
 }
 function signOut() {
+  resetLiquidationPage();
   localStorage.removeItem(SESSION_KEY);
   localStorage.removeItem(AVATAR_KEY);
   localStorage.removeItem(NAME_KEY);
@@ -920,6 +924,7 @@ function dismissLoginOverlay() {
   }
 }
 function onSessionExpired() {
+  resetLiquidationPage();
   syncAuthChrome();
   if (isGatedView(currentView) || currentLessonId) {
     showLoginOverlay({ view: currentView, lesson: currentLessonId || undefined });
@@ -5498,6 +5503,10 @@ const DCA_ICON =
   '<path fill="none" stroke="currentColor" stroke-width="40" stroke-linecap="round" stroke-linejoin="round" d="M352 144h112v112"/>' +
   '<path fill="none" stroke="currentColor" stroke-width="40" stroke-linecap="round" stroke-linejoin="round" d="M48 368l121.37-121.37a32 32 0 0145.26 0l50.74 50.74a32 32 0 0045.26 0L448 160"/>' +
   '</svg>';
+const LIQUIDATION_ICON =
+  '<svg class="ion" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" ' +
+  'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+  '<path d="M3 5v14h18M6 8l4 4 3-3 7 7m-5 0h5v-5"/></svg>';
 // Ionicons calculator (solid).
 const POS_ICON =
   '<svg class="ion ion--calculator" viewBox="0 0 512 512" aria-hidden="true">' +
@@ -6460,6 +6469,9 @@ function parseInternalHref(href) {
         const id = normalizeNotionId(fromQuery) || extractNotionPageId(fromQuery);
         if (id) return { kind: 'page', id };
       }
+    }
+    if ((lower === '/' || lower === '/index.html') && new URLSearchParams(search).get('view') === 'liquidation') {
+      return { kind: 'view', view: 'liquidation' };
     }
     if (INTERNAL_VIEW_ROUTES[lower]) return { kind: 'view', view: INTERNAL_VIEW_ROUTES[lower] };
     if (APP_ONLY_ROUTES[lower]) return { kind: 'app', route: lower };
@@ -7935,7 +7947,7 @@ async function toggleLessonComplete() {
 }
 
 // ── View switching (Feed | Estudos | Biblioteca | Glossário | DCA | Pos) ─
-const ALL_VIEWS = ['feed', 'lessons', 'library', 'glossary', 'dca', 'pos'];
+const ALL_VIEWS = ['feed', 'lessons', 'library', 'glossary', 'dca', 'pos', 'liquidation'];
 const VIEW_FADE_MS = 160;
 /** View currently painted (may lag `currentView` mid-transition). */
 let displayedView = 'feed';
@@ -7947,6 +7959,7 @@ function viewUrl(view) {
   if (view === 'glossary') return '?view=glossary';
   if (view === 'dca') return '?view=dca';
   if (view === 'pos') return '?view=pos';
+  if (view === 'liquidation') return '?view=liquidation';
   return location.pathname;
 }
 
@@ -8042,6 +8055,7 @@ function setView(view, fromPop) {
   if (view === 'glossary') loadGlossaryPage();
   if (view === 'dca') loadDcaPage();
   if (view === 'pos') loadPosPage();
+  if (view === 'liquidation') loadLiquidationPage();
   if (leavingGlossary) {
     glossarySearchQuery = '';
     const search = $('glossary-search');
@@ -8090,6 +8104,7 @@ function syncFromUrl() {
   else if (viewParam === 'glossary') view = 'glossary';
   else if (viewParam === 'dca') view = 'dca';
   else if (viewParam === 'pos') view = 'pos';
+  else if (viewParam === 'liquidation') view = 'liquidation';
   setView(view, true);
 
   if (post) { openPost(post, true); return; }
@@ -10123,6 +10138,27 @@ async function loadDcaPage() {
 function loadPosPage() {
   loadPosFromStorage();
   renderPosBody();
+}
+
+let liquidationPage;
+
+async function loadLiquidationPage() {
+  const body = $('calc-liquidation-body');
+  try {
+    const { mountLiquidation } = await import('./liquidation-view.mjs?v=1');
+    if (currentView !== 'liquidation' || !isLoggedIn()) return;
+    liquidationPage ??= mountLiquidation(body, escapeHtml, LIQUIDATION_DRAFT_KEY);
+    liquidationPage.render(I18N.lang, (key, vars) => I18N.t('liquidation.' + key, vars));
+  } catch (error) {
+    console.error('Could not load liquidation calculator', error);
+    body.textContent = I18N.t('liquidation.loadError');
+  }
+}
+
+function resetLiquidationPage() {
+  liquidationPage?.destroy();
+  liquidationPage = null;
+  try { sessionStorage.removeItem(LIQUIDATION_DRAFT_KEY); } catch { /* Storage is optional. */ }
 }
 
 function openDcaCalculator() {

@@ -33,7 +33,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="./styles.css?v=134" />
+    <link rel="stylesheet" href="./styles.css?v=135" />
     <script>
       (function () {
         try {
@@ -127,6 +127,10 @@
               <span class="sidebar__label"></span>
             </button>
             <button type="button" class="sidebar__item" data-view="pos" id="sidebar-pos">
+              <span class="sidebar__icon" aria-hidden="true"></span>
+              <span class="sidebar__label"></span>
+            </button>
+            <button type="button" class="sidebar__item" data-view="liquidation" id="sidebar-liquidation">
               <span class="sidebar__icon" aria-hidden="true"></span>
               <span class="sidebar__label"></span>
             </button>
@@ -314,6 +318,12 @@
             <div class="calc-page__scroll" id="calc-pos-body"></div>
           </div>
         </div>
+
+        <div id="view-liquidation" class="hidden">
+          <div class="calc-page">
+            <div class="calc-page__scroll liq-page" id="calc-liquidation-body"></div>
+          </div>
+        </div>
       </div>
         </div><!-- /.app-shell -->
       </div><!-- /.app-body -->
@@ -410,8 +420,8 @@
     </div>
 
     <script src="https://accounts.google.com/gsi/client" async defer></script>
-    <script src="./i18n.js?v=51" defer></script>
+    <script src="./i18n.js?v=52" defer></script>
     <script src="./chart-icon-glyphs.js?v=1" defer></script>
-    <script src="./app.js?v=118" defer></script>
+    <script src="./app.js?v=119" defer></script>
   </body>
 </html>

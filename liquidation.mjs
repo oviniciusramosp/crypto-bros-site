@@ -1,0 +1,112 @@
+// Linear USDT futures. Each maintenance rate stays constant in the simulation.
+export function readDecimal(input) {
+  const value = String(input ?? '').trim().replace('−', '-');
+  if (!/^[+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)$/.test(value)) return null;
+  const number = Number(value.replace(',', '.'));
+  return Number.isFinite(number) ? number : null;
+}
+
+export function contractSymbol(input) {
+  const symbol = String(input ?? '').trim().toUpperCase();
+  const base = symbol.replace(/(?:[-/]?USDT)$/, '');
+  return /^[A-Z0-9]{1,24}$/.test(base) ? base : '';
+}
+
+export function readPosition(input) {
+  const symbol = contractSymbol(input.symbol);
+  const entry = readDecimal(input.entry);
+  const quantity = readDecimal(input.quantity);
+  const pnl = readDecimal(input.pnl);
+  const margin = readDecimal(input.margin);
+  const rate = input.rate.trim() ? readDecimal(input.rate) : 0;
+  const direction = input.side === 'short' ? -1 : 1;
+  const errors = {};
+  if (!symbol) errors.symbol = 'symbolError';
+  if (!(entry > 0)) errors.entry = 'positiveError';
+  if (!(quantity > 0)) errors.quantity = 'positiveError';
+  if (pnl === null) errors.pnl = 'numberError';
+  if (margin === null || margin < 0 || (input.mode === 'isolated' && margin === 0)) {
+    errors.margin = input.mode === 'isolated' ? 'positiveError' : 'nonnegativeError';
+  }
+  if (rate === null || rate < 0 || rate >= 100) errors.rate = 'rateError';
+
+  const mark = entry + direction * pnl / quantity;
+  if (!errors.entry && !errors.quantity && !errors.pnl && (!(mark > 0) || !Number.isFinite(mark * quantity))) {
+    errors.pnl = 'markError';
+  }
+  if (Object.keys(errors).length) return { errors, position: null };
+  return {
+    errors,
+    position: {
+      id: input.id, symbol, direction, isolated: input.mode === 'isolated',
+      quantity, mark, pnl, margin, rate: rate / 100,
+    },
+  };
+}
+
+function evaluate(equity, positions, moves = () => 0) {
+  let pnlChange = 0;
+  let maintenance = 0;
+  for (const { symbol, quantity, mark, direction, rate } of positions) {
+    const move = moves(symbol);
+    pnlChange += direction * quantity * mark * move;
+    maintenance += rate * quantity * mark * (1 + move);
+  }
+  const projectedEquity = equity + pnlChange;
+  const gap = projectedEquity - maintenance;
+  // Ignore floating-point noise when a scenario lands at the calculated trigger.
+  const tolerance = Number.EPSILON * 16 * Math.max(Math.abs(equity), Math.abs(pnlChange), maintenance);
+  return { equity: projectedEquity, pnlChange, maintenance, gap, breached: gap <= tolerance };
+}
+
+function trigger(equity, positions, moving = positions, declineOnly = false) {
+  const current = evaluate(equity, positions);
+  if (current.breached) return { status: 'now', move: 0 };
+  const slope = moving.reduce((total, p) => total + p.quantity * p.mark * (p.direction - p.rate), 0);
+  const move = -current.gap / slope;
+  if (!Number.isFinite(move) || move <= -1 || (declineOnly && move >= 0)) {
+    return { status: 'none', move: null };
+  }
+  return { status: 'estimate', move };
+}
+
+export function buildPortfolio(equity, positions) {
+  // Positions in the same contract share a mark. Weight the inferred marks
+  // by quantity to reduce rounding noise in the supplied unrealized PnL.
+  const weights = new Map();
+  for (const p of positions) {
+    const totals = weights.get(p.symbol) ?? { quantity: 0, notional: 0 };
+    totals.quantity += p.quantity;
+    totals.notional += p.quantity * p.mark;
+    weights.set(p.symbol, totals);
+  }
+  const aligned = positions.map((p) => {
+    const { quantity, notional } = weights.get(p.symbol);
+    return { ...p, mark: notional / quantity };
+  });
+
+  const crossed = aligned.filter((p) => !p.isolated);
+  const isolated = aligned.filter((p) => p.isolated);
+  const crossEquity = equity - isolated.reduce((total, p) => total + p.margin + p.pnl, 0);
+  const unrealized = positions.reduce((total, p) => total + p.pnl, 0);
+  return { balance: equity - unrealized, unrealized, crossed, isolated, crossEquity };
+}
+
+export function isolatedTrigger(position) {
+  return trigger(position.margin + position.pnl, [position]);
+}
+
+export function crossTrigger(portfolio, symbol) {
+  const { crossed, crossEquity } = portfolio;
+  if (!crossed.length) return null;
+  const moving = symbol ? crossed.filter((p) => p.symbol === symbol) : crossed;
+  return trigger(crossEquity, crossed, moving, !symbol);
+}
+
+export function simulatePortfolio(portfolio, moves) {
+  const { crossed, isolated, crossEquity } = portfolio;
+  return {
+    cross: crossed.length ? evaluate(crossEquity, crossed, moves) : null,
+    isolated: isolated.map((p) => ({ position: p, ...evaluate(p.margin + p.pnl, [p], moves) })),
+  };
+}

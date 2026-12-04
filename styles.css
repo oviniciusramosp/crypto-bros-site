@@ -3740,3 +3740,209 @@ body.modal-open {
   font-size: 13px; line-height: 18px; color: var(--text-secondary);
   display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden;
 }
+
+/* Liquidation calculator */
+.feed:has(> #view-liquidation:not(.hidden)) { max-width: min(1120px, 100%); }
+.liq-page {
+  width: 100%;
+  max-width: 1120px;
+  margin-inline: auto;
+  container-type: inline-size;
+}
+.liq-header { margin-bottom: 20px; }
+.liq-header .calc__title { text-wrap: pretty; }
+.liq-header .calc__subtitle { max-width: 64ch; color: var(--text-secondary); }
+.liq-notice {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 16px;
+  border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 20px;
+}
+.liq-notice svg { flex: none; }
+.liq-notice strong { color: var(--text); }
+.liq-notice p { margin: 0; text-wrap: pretty; }
+
+.liq-layout, .liq-column, .liq-fields { display: grid; align-items: start; min-width: 0; }
+.liq-layout, .liq-column { gap: 16px; }
+.liq-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.liq-positions { gap: 8px; }
+@container (min-width: 800px) {
+  .liq-layout { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+}
+.liq-card + .liq-card { margin-top: 0; }
+.liq-card { min-width: 0; }
+.liq-card h2, .liq-section-heading h2, .liq-position h3, .liq-method summary {
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 24px;
+  letter-spacing: -0.25px;
+  margin: 0;
+  text-wrap: pretty;
+}
+.liq-card h2 { margin-bottom: 12px; }
+.liq-section-heading, .liq-position__header, .liq-undo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.liq-section-heading, .liq-position__header { margin-bottom: 8px; }
+.liq-position h3 { overflow-wrap: anywhere; }
+.liq-undo { margin-top: 8px; }
+.liq-field-notes { margin: 0 0 12px; }
+
+.liq-action {
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  border-radius: 12px;
+  padding: 8px 12px;
+  min-height: 44px;
+  font: 600 14px/20px var(--font);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 200ms ease-in-out;
+}
+.liq-action--add {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+}
+.liq-action--add span { font-size: 20px; font-weight: 400; }
+.liq-action:hover { background: color-mix(in srgb, var(--text) 14%, transparent); }
+.liq-action--remove { color: var(--text-secondary); }
+.liq-action--remove:hover {
+  color: var(--liq-danger);
+  background: color-mix(in srgb, var(--liq-danger) 10%, transparent);
+}
+.liq-page { --liq-danger: #ff7777; }
+:root[data-theme="light"] .liq-page { --liq-danger: #b42318; }
+.liq-field { min-width: 0; }
+.liq-field .calc-field__label { font-size: 14px; line-height: 20px; }
+.liq-field .calc-field__suffix { font-size: 12px; color: var(--text-secondary); }
+.liq-field .calc-field__input::placeholder { color: var(--text-secondary); opacity: .9; }
+.liq-input { padding-inline: 12px; }
+.liq-select {
+  width: 100%;
+  height: 48px;
+  border-radius: 12px;
+  border: 0;
+  padding-inline: 12px;
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  color: var(--text);
+  font: 500 16px/24px var(--font);
+}
+.liq-select:focus-visible, .liq-action:focus-visible, .liq-method summary:focus-visible, .liq-switch label:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.liq-input:has([aria-invalid="true"]) { border-color: var(--liq-danger); }
+
+.liq-metrics { display: grid; margin: 0; }
+.liq-position__metrics { margin-top: 12px; border-top: 1px solid var(--divider); }
+.liq-metric {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  padding: 8px 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+.liq-metric + .liq-metric { border-top: 1px solid var(--divider); }
+.liq-metric dt { color: var(--text-secondary); }
+.liq-metric dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.liq-metric--main { display: grid; gap: 4px; }
+.liq-metric--main dd {
+  text-align: start;
+  font-size: 26px;
+  line-height: 32px;
+  letter-spacing: -.5px;
+}
+.liq-metric--danger dd, .liq-error { color: var(--liq-danger); }
+.liq-help, .liq-muted, .liq-undo, .liq-method p, .liq-hit-list {
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 20px;
+  text-wrap: pretty;
+}
+.liq-help, .liq-method p { margin: 8px 0 0; }
+.liq-error { display: block; margin-top: 4px; font-size: 13px; line-height: 20px; }
+.liq-status {
+  margin: 12px 0 4px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 550;
+}
+.liq-status--danger {
+  background: color-mix(in srgb, var(--liq-danger) 10%, transparent);
+  color: var(--liq-danger);
+  padding: 8px;
+  border-radius: 8px;
+}
+.liq-hit-list { margin: 8px 0 0; padding-inline-start: 20px; }
+
+.liq-switch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  border: 0;
+  padding: 4px;
+  margin: 0 0 12px;
+  min-inline-size: 0;
+  border-radius: 12px;
+  background: var(--seg-track);
+}
+.liq-switch label {
+  border-radius: 8px;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 4px;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background 200ms ease-in-out, color 200ms ease-in-out;
+}
+.liq-switch label:hover { background: color-mix(in srgb, var(--text) 6%, transparent); }
+.liq-switch label:has(input:checked) {
+  background: color-mix(in srgb, var(--text) 12%, transparent);
+  color: var(--text);
+}
+.liq-sr-only, .liq-switch input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: 0;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+.liq-method summary { cursor: pointer; padding-block: 10px; margin-block: -10px; }
+.liq-page [hidden] { display: none !important; }
+
+@media (max-width: 480px) {
+  .liq-card { padding: 12px; }
+  .liq-fields { gap: 8px; }
+  .liq-field .calc-field__label { font-size: 13px; }
+  .liq-metric dt, .liq-metric dd { min-width: 0; }
+  .liq-position__metrics .liq-metric { align-items: start; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .liq-page *, .liq-page *::before, .liq-page *::after { transition: none; }
+}

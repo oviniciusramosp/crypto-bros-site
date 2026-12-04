@@ -1,0 +1,90 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import {
+  buildPortfolio, contractSymbol, crossTrigger, isolatedTrigger, readDecimal, readPosition, simulatePortfolio,
+} from '../liquidation.mjs';
+
+const near = (actual, expected, tolerance = 1e-8) =>
+  assert.ok(Math.abs(actual - expected) < tolerance, `expected ${actual} near ${expected}`);
+
+function position(id, overrides = {}) {
+  const parsed = readPosition({
+    id, symbol: 'BTC', side: 'long', mode: 'cross',
+    quantity: '2', entry: '1000', pnl: '-200', margin: '100', rate: '1',
+    ...overrides,
+  });
+  assert.deepEqual(parsed.errors, {});
+  return parsed.position;
+}
+
+test('recovers the wallet balance before unrealized PnL and separates isolated collateral', () => {
+  const positions = [
+    position(0),
+    position(1, { symbol: 'ETH', side: 'short', quantity: '1', entry: '500', pnl: '50' }),
+    position(2, { symbol: 'SOL', mode: 'isolated', quantity: '1', entry: '200', pnl: '-20', margin: '50' }),
+  ];
+  const portfolio = buildPortfolio(830, positions);
+  assert.equal(portfolio.balance, 1000);
+  assert.equal(portfolio.unrealized, -170);
+  assert.equal(portfolio.crossEquity, 800);
+
+  const { move: btc } = crossTrigger(portfolio, 'BTC');
+  const { move: eth } = crossTrigger(portfolio, 'ETH');
+  const { move: common } = crossTrigger(portfolio);
+  const { move: isolated } = isolatedTrigger(portfolio.isolated[0]);
+  near(900 * (1 + btc), 507.32323232323233);
+  near(450 * (1 + eth), 1219.8019801980197);
+  near(common, -0.5856874293785311, 0.00001);
+  near(180 * (1 + isolated), 151.5151515151515);
+
+  const custom = simulatePortfolio(portfolio, (symbol) => ({ BTC: -.3, ETH: .3, SOL: -.2 })[symbol]);
+  near(custom.cross.equity, 125);
+  near(custom.cross.maintenance, 18.45);
+  assert.equal(custom.cross.breached, false);
+  assert.equal(custom.isolated[0].breached, true);
+
+  const atThreshold = simulatePortfolio(portfolio, () => common);
+  near(atThreshold.cross.gap, 0);
+  assert.equal(atThreshold.cross.breached, true);
+  assert.equal(atThreshold.isolated[0].breached, true);
+});
+
+test('shares the price and scenario move between long and short legs of a contract', () => {
+  const positions = [
+    position(0, { symbol: 'btc-usdt', pnl: '-200' }),
+    position(1, { symbol: 'BTC/USDT', side: 'short', pnl: '199.96' }),
+  ];
+  const portfolio = buildPortfolio(100, positions);
+  near(portfolio.crossed[0].mark, 900.01);
+  near(portfolio.crossed[1].mark, 900.01);
+  assert.equal(crossTrigger(portfolio).status, 'none');
+  const endpoint = crossTrigger(portfolio, 'BTC');
+  assert.ok(endpoint.move > 0);
+  const { cross } = simulatePortfolio(portfolio, () => endpoint.move);
+  near(cross.equity, 100);
+  near(cross.gap, 0);
+});
+
+test('handles thresholds already reached and unreachable positive prices', () => {
+  assert.equal(crossTrigger(buildPortfolio(18, [position(0)])).status, 'now');
+  assert.equal(crossTrigger(buildPortfolio(1800, [position(0, { rate: '0' })])).status, 'none');
+  assert.equal(crossTrigger(buildPortfolio(100, [position(0, { side: 'short' })])).status, 'none');
+  const isolated = position(0, { mode: 'isolated', margin: '200' });
+  assert.equal(isolatedTrigger(isolated).status, 'now');
+  const portfolio = buildPortfolio(0, [isolated]);
+  assert.equal(crossTrigger(portfolio), null);
+  assert.equal(simulatePortfolio(portfolio, () => 0).cross, null);
+});
+
+test('accepts signed local decimals and rejects invalid marks or maintenance rates', () => {
+  assert.equal(readDecimal('−10,25'), -10.25);
+  assert.equal(readDecimal('.00001'), .00001);
+  assert.equal(readDecimal(''), null);
+  assert.equal(readDecimal('1.000,25'), null);
+  assert.equal(readDecimal('10abc'), null);
+  assert.equal(contractSymbol('eth/usdc'), '');
+  assert.equal(position(0, { pnl: '0', rate: '' }).mark, 1000);
+  const bad = readPosition({ symbol: 'BTC', entry: '50', quantity: '2', pnl: '-120', margin: '100', rate: '100' });
+  assert.deepEqual(bad.errors, { rate: 'rateError', pnl: 'markError' });
+  assert.equal(bad.position, null);
+});
