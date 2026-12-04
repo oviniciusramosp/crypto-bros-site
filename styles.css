@@ -3756,6 +3756,7 @@ body.modal-open {
   display: flex;
   gap: 8px;
   align-items: flex-start;
+  margin-top: 12px;
   padding: 16px;
   border-radius: var(--radius-card);
   background: color-mix(in srgb, var(--text) 6%, transparent);
@@ -3803,6 +3804,19 @@ body.modal-open {
 }
 .liq-position__summary::-webkit-details-marker { display: none; }
 .liq-position__summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 8px; }
+.liq-position__identity { display: flex; gap: 8px; align-items: center; min-width: 0; }
+.liq-coin {
+  display: grid;
+  place-items: center;
+  flex: 0 0 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+  color: var(--text-secondary);
+  font: 650 14px/20px var(--font);
+}
+.liq-coin:has(img:not([hidden])) { background: transparent; }
+.liq-coin img { display: block; width: 32px; height: 32px; object-fit: contain; border-radius: 50%; }
 .liq-position__summary-text { display: grid; gap: 4px; min-width: 0; }
 .liq-position__title { overflow-wrap: anywhere; }
 .liq-position__meta { color: var(--text-secondary); font: 400 13px/20px var(--font); overflow-wrap: anywhere; }
@@ -4037,8 +4051,32 @@ body.modal-open {
   min-height: 24px;
   margin-bottom: 4px;
 }
-.liq-field-label .calc-field__label, .liq-scenario-heading h2 { margin: 0; }
+.liq-field-label .calc-field__label { margin: 0; }
+.liq-scenario {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--divider);
+}
 .liq-scenario-heading { margin-bottom: 12px; }
+.liq-scenario-heading h3 {
+  margin: 0;
+  font: 650 16px/24px var(--font);
+  letter-spacing: -.25px;
+}
+.liq-scenario-actions { margin-top: 8px; }
+.liq-action--simulate {
+  width: 100%;
+  background: var(--accent);
+  color: #171717;
+}
+.liq-action--simulate:not(:disabled):hover {
+  background: color-mix(in srgb, var(--accent) 92%, #171717);
+}
+.liq-action--simulate:disabled {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  color: var(--text-secondary);
+  cursor: default;
+}
 .liq-info summary {
   list-style: none;
   position: relative;
@@ -4098,7 +4136,7 @@ body.modal-open {
 }
 .liq-range-value:hover { background: color-mix(in srgb, var(--text) 8%, transparent); }
 .liq-range-value input {
-  width: 6ch;
+  width: 9ch;
   padding: 0;
   border: 0;
   background: transparent;
@@ -4184,7 +4222,7 @@ body.modal-open {
   border-radius: 12px;
   background: color-mix(in srgb, var(--text) 6%, transparent);
 }
-.liq-thresholds h3 {
+.liq-thresholds h4 {
   margin: 0 0 4px;
   font: 650 14px/20px var(--font);
 }

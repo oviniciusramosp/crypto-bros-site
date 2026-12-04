@@ -54,10 +54,11 @@ function openDraft(key, accountId) {
   return { draft, store: () => store(draft) };
 }
 
-export function mountLiquidation(root, escape, { draftKey, accountId, getQuote }) {
+export function mountLiquidation(root, escape, { draftKey, accountId, getQuote, getIconUrl }) {
   const { draft, store } = openDraft(draftKey, accountId);
   const events = new AbortController();
   const expanded = new Set(draft.positions.slice(0, 1));
+  const missingIcons = new Set();
   let removed = null;
   let lang;
   let t;
@@ -69,6 +70,7 @@ export function mountLiquidation(root, escape, { draftKey, accountId, getQuote }
   let quoteTime;
   let draggingSlider = false;
   let uniformBeforeEdit;
+  let jumpMove = null;
   const find = (id) => root.querySelector('#liq-' + id);
   const usdt = (value) => number.format(value) + ' USDT';
   const markPrice = (value) => priceNumber.format(value) + ' USDT';
@@ -130,11 +132,10 @@ export function mountLiquidation(root, escape, { draftKey, accountId, getQuote }
     error.textContent = show ? t(key) : '';
   }
 
-  function triggerText(result, { price, decline = false } = {}) {
+  function triggerText(result, price) {
     if (!result) return '–';
     if (result.status === 'now') return t('atLimitNow');
-    if (result.status === 'none') return t(decline ? 'noDecline' : 'noEstimate');
-    if (price === undefined) return percent(result.move);
+    if (result.status === 'none') return t('noEstimate');
     return markPrice(price * (1 + result.move)) + ' (' + percent(result.move) + ')';
   }
 
@@ -163,13 +164,49 @@ export function mountLiquidation(root, escape, { draftKey, accountId, getQuote }
     });
   }
 
+  function refreshCoinIcon(index, symbol) {
+    const badge = find('position-' + index + '-icon');
+    if (badge.dataset.symbol === symbol) return;
+    badge.dataset.symbol = symbol;
+    badge.hidden = !symbol;
+    badge.replaceChildren();
+    if (!symbol) return;
+
+    const initial = document.createElement('span');
+    initial.textContent = symbol[0];
+    badge.append(initial);
+    const url = getIconUrl(symbol);
+    if (!url || missingIcons.has(url)) return;
+
+    const image = new Image(32, 32);
+    image.alt = '';
+    image.decoding = 'async';
+    image.hidden = true;
+    image.addEventListener('load', () => {
+      initial.hidden = true;
+      image.hidden = false;
+    }, { once: true });
+    image.addEventListener('error', () => {
+      missingIcons.add(url);
+      image.remove();
+    }, { once: true });
+    badge.append(image);
+    // Use the fallback immediately while waiting for the ticker input to settle.
+    setTimeout(() => {
+      if (root.contains(image)) image.src = url;
+    }, 150);
+  }
+
   function renderPosition(position, i) {
     const id = (key) => 'position-' + i + '-' + key;
     return `<details class="calc-card liq-card liq-position" data-position="${i}"${expanded.has(position) ? ' open' : ''}>
       <summary class="liq-position__summary">
-        <span class="liq-position__summary-text">
-          <span class="liq-position__title" id="liq-position-${i}-title">${escape(title(position, i))}</span>
-          <span class="liq-position__meta" id="liq-position-${i}-meta"></span>
+        <span class="liq-position__identity">
+          <span class="liq-coin" id="liq-position-${i}-icon" aria-hidden="true" hidden></span>
+          <span class="liq-position__summary-text">
+            <span class="liq-position__title" id="liq-position-${i}-title">${escape(title(position, i))}</span>
+            <span class="liq-position__meta" id="liq-position-${i}-meta"></span>
+          </span>
         </span>
         <span class="liq-position__pnl" id="liq-position-${i}-pnl-preview" hidden></span>
         <svg class="liq-position__chevron" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" fill="none">
@@ -237,7 +274,13 @@ export function mountLiquidation(root, escape, { draftKey, accountId, getQuote }
     <div class="liq-range-ticks" aria-hidden="true">${UNIFORM_MARKS.map((mark) =>
       `<span style="--at:${uniformProgress(mark)}%">${UNIFORM_LABELS.has(mark) ? escape(percent(mark / 100)) : ''}</span>`).join('')}
     </div>
-    <span class="liq-error" id="liq-uniform-error" hidden></span>`;
+    <span class="liq-error" id="liq-uniform-error" hidden></span>
+    <div class="liq-scenario-actions">
+      <button class="liq-action liq-action--simulate" id="liq-jump-liquidation" type="button" aria-controls="liq-uniform-slider" disabled>
+        ${label('simulateLiquidation')}
+      </button>
+      <p id="liq-scenario-action-note" class="liq-help" role="status" hidden></p>
+    </div>`;
   }
 
   function syncUniformSlider() {
@@ -273,8 +316,7 @@ export function mountLiquidation(root, escape, { draftKey, accountId, getQuote }
       : `<p class="liq-muted">${label('addContracts')}</p>`;
   }
 
-  function renderThresholds(portfolio, alongMoves) {
-    const { cross, isolated } = scenarioTriggers(portfolio, alongMoves);
+  function renderThresholds(portfolio, alongMoves, { cross, isolated }) {
     const nearest = isolated.filter((p) => p.move !== null).sort((a, b) => Math.abs(a.move) - Math.abs(b.move));
     const atLimit = nearest.find((p) => p.status === 'now');
     const rows = [];
@@ -307,7 +349,7 @@ export function mountLiquidation(root, escape, { draftKey, accountId, getQuote }
         <dd>${thresholds.map((value) => `<span>${escape(value)}</span>`).join(' ')}</dd></div>`;
     }
 
-    return `<h3 id="liq-scenario-threshold-title">${label('scenarioThreshold')}</h3><dl class="liq-metrics">${rows.map(([key, result]) => thresholdRow(key, result)).join('')}</dl>`;
+    return `<h4 id="liq-scenario-threshold-title">${label('scenarioThreshold')}</h4><dl class="liq-metrics">${rows.map(([key, result]) => thresholdRow(key, result)).join('')}</dl>`;
   }
 
   function refreshScenario(portfolio) {
@@ -326,8 +368,20 @@ export function mountLiquidation(root, escape, { draftKey, accountId, getQuote }
     const status = find('scenario-status');
     const thresholds = find('scenario-thresholds');
     const movement = (symbol) => moves.get(uniform ? '' : symbol) ?? 0;
-    thresholds.hidden = !portfolio || (!uniform && !valid);
-    thresholds.innerHTML = thresholds.hidden ? '' : renderThresholds(portfolio, uniform ? null : movement);
+    const alongMoves = uniform ? null : movement;
+    const triggers = portfolio && (uniform || valid) ? scenarioTriggers(portfolio, alongMoves) : null;
+    thresholds.hidden = !triggers;
+    thresholds.innerHTML = triggers ? renderThresholds(portfolio, alongMoves, triggers) : '';
+
+    jumpMove = null;
+    if (uniform && triggers) {
+      for (const result of [triggers.cross, ...triggers.isolated]) {
+        if (result?.move == null) continue;
+        if (jumpMove === null || Math.abs(result.move) < Math.abs(jumpMove)) jumpMove = result.move;
+      }
+    }
+    find('jump-liquidation').disabled = !triggers;
+    find('scenario-action-note').hidden = true;
     output.innerHTML = '';
     status.className = 'liq-status liq-muted';
     if (!portfolio || !valid) {
@@ -364,6 +418,7 @@ export function mountLiquidation(root, escape, { draftKey, accountId, getQuote }
       const raw = draft.positions[i];
       const heading = title(raw, i);
       find('position-' + i + '-title').textContent = heading;
+      refreshCoinIcon(i, contractSymbol(raw.symbol));
       const marginLabel = root.querySelector(`label[for="liq-position-${i}-margin"]`);
       marginLabel.firstChild.textContent = t(raw.mode === 'isolated' ? 'isolatedMargin' : 'margin');
       root.querySelector(`[data-remove="${i}"]`).setAttribute('aria-label', t('removeNamed', { name: heading }));
@@ -383,32 +438,19 @@ export function mountLiquidation(root, escape, { draftKey, accountId, getQuote }
       if (!position && hasPositionInputs(raw)) summary += ' · ' + t('incompletePosition');
       if (liquidation?.status === 'now') summary += ' · ' + t('atLimitNow');
       if (liquidation?.status === 'estimate') {
-        summary += ' · ' + t('positionLimit', { value: triggerText(liquidation, { price: position.mark }) });
+        summary += ' · ' + t('positionLimit', { value: triggerText(liquidation, position.mark) });
       }
       find('position-' + i + '-meta').textContent = summary;
       find('position-' + i + '-result').innerHTML =
         metric('mark', position ? markPrice(position.mark) : '–') +
-        metric('liquidationPrice', triggerText(liquidation, { price: position?.mark }), {
+        metric('liquidationPrice', triggerText(liquidation, position?.mark), {
           danger: liquidation?.status === 'now',
         });
     });
 
-    const crossFall = portfolio && crossTrigger(portfolio);
-    const firstIsolated = portfolio?.isolated
-      .map((position) => ({ position, result: isolatedTrigger(position) }))
-      .filter(({ result }) => result.move !== null && result.move <= 0)
-      .sort((a, b) => b.result.move - a.result.move)[0];
-    const isolatedFall = firstIsolated
-      ? triggerText(firstIsolated.result) + ' · ' + firstIsolated.position.symbol + '/USDT'
-      : t('noDecline');
-
     find('summary').innerHTML =
       metric('walletBalance', portfolio ? usdt(portfolio.balance) : '–', { main: true }) +
-      metric('totalPnl', portfolio ? usdt(portfolio.unrealized) : '–') +
-      (portfolio && !portfolio.crossed.length ? '' :
-        metric('crossDecline', triggerText(crossFall, { decline: true }), { danger: crossFall?.status === 'now' })) +
-      (portfolio?.isolated.length ? metric('firstIsolated', isolatedFall, { danger: firstIsolated?.result.status === 'now' }) : '');
-    find('summary-note').textContent = t(portfolio ? 'declineNote' : 'needPortfolio');
+      metric('totalPnl', portfolio ? usdt(portfolio.unrealized) : '–');
     renderScenarioFields();
     refreshScenario(portfolio);
     refreshQuotes();
@@ -495,9 +537,27 @@ export function mountLiquidation(root, escape, { draftKey, accountId, getQuote }
     else expanded.delete(position);
   }, { capture: true, signal: events.signal });
 
+  function jumpToLiquidation() {
+    const target = jumpMove === null ? null : jumpMove * 100;
+    if (target === null || target < UNIFORM_MIN || target > UNIFORM_MAX) {
+      const note = find('scenario-action-note');
+      note.hidden = false;
+      note.textContent = target === null ? t('noUniformTrigger') : t('thresholdOutsideSlider', { value: percent(jumpMove) });
+      return;
+    }
+    // Round by at most 0.0001 percentage points towards a breached threshold.
+    const scale = 10000;
+    const rounded = Math.sign(target) * Math.ceil(Math.abs(target) * scale) / scale;
+    editUniform(clampUniform(rounded));
+  }
+
   root.addEventListener('click', (event) => {
     const button = event.target.closest('button');
     if (!button) return;
+    if (button.id === 'liq-jump-liquidation') {
+      jumpToLiquidation();
+      return;
+    }
     let focusIndex;
     if (button.dataset.quote !== undefined) {
       const index = Number(button.dataset.quote);
@@ -555,10 +615,6 @@ export function mountLiquidation(root, escape, { draftKey, accountId, getQuote }
         <header class="liq-header">
           <h1 class="calc__title">${label('title')}</h1>
           <p class="calc__subtitle">${label('intro')}</p>
-          <div class="liq-notice">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01" stroke-linecap="round"/></svg>
-            <div><strong>${label('feeNotice')}</strong><p>${label('scopeNotice')}</p></div>
-          </div>
         </header>
         <div class="liq-layout">
           <div class="liq-column">
@@ -577,29 +633,32 @@ export function mountLiquidation(root, escape, { draftKey, accountId, getQuote }
                 <span id="liq-removed" role="status"></span>
                 <button class="liq-action" type="button" id="liq-undo-button">${label('undo')}</button>
               </div>
+              <div class="liq-notice">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01" stroke-linecap="round"/></svg>
+                <div><strong>${label('feeNotice')}</strong><p>${label('scopeNotice')}</p></div>
+              </div>
             </section>
           </div>
           <div class="liq-column">
             <section class="calc-card liq-card" aria-labelledby="liq-summary-title">
               <h2 id="liq-summary-title">${label('summary')}</h2>
               <dl class="liq-metrics" id="liq-summary"></dl>
-              <p class="liq-help" id="liq-summary-note"></p>
-            </section>
-            <section class="calc-card liq-card" aria-labelledby="liq-scenario-title">
-              <div class="liq-field-label liq-scenario-heading">
-                <h2 id="liq-scenario-title">${label('scenario')}</h2>
-                ${info('scenario', t('scenario'), t('moveHelp'))}
-              </div>
-              <fieldset class="liq-switch">
-                <legend class="liq-sr-only">${label('moveType')}</legend>
-                ${[['uniform', 'uniformMode'], ['custom', 'customMode']].map(([value, key]) =>
-                  `<label><input type="radio" name="liq-scenario" value="${value}"${draft.scenario === value ? ' checked' : ''}><span>${label(key)}</span></label>`).join('')}
-              </fieldset>
-              <div id="liq-uniform-fields">${renderUniformSlider()}</div>
-              <div class="liq-fields" id="liq-custom-fields"></div>
-              <section class="liq-thresholds" id="liq-scenario-thresholds" aria-labelledby="liq-scenario-threshold-title" hidden></section>
-              <p id="liq-scenario-status" class="liq-status" role="status"></p>
-              <div id="liq-scenario-result"></div>
+              <section class="liq-scenario" aria-labelledby="liq-scenario-title">
+                <div class="liq-field-label liq-scenario-heading">
+                  <h3 id="liq-scenario-title">${label('scenario')}</h3>
+                  ${info('scenario', t('scenario'), t('moveHelp'))}
+                </div>
+                <fieldset class="liq-switch">
+                  <legend class="liq-sr-only">${label('moveType')}</legend>
+                  ${[['uniform', 'uniformMode'], ['custom', 'customMode']].map(([value, key]) =>
+                    `<label><input type="radio" name="liq-scenario" value="${value}"${draft.scenario === value ? ' checked' : ''}><span>${label(key)}</span></label>`).join('')}
+                </fieldset>
+                <div id="liq-uniform-fields">${renderUniformSlider()}</div>
+                <div class="liq-fields" id="liq-custom-fields"></div>
+                <section class="liq-thresholds" id="liq-scenario-thresholds" aria-labelledby="liq-scenario-threshold-title" hidden></section>
+                <p id="liq-scenario-status" class="liq-status" role="status"></p>
+                <div id="liq-scenario-result"></div>
+              </section>
             </section>
             <details class="calc-card liq-card liq-method">
               <summary>${label('method')}</summary>
