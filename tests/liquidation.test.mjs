@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  buildPortfolio, contractSymbol, crossTrigger, isolatedTrigger, readDecimal, readPosition, simulatePortfolio,
+  buildPortfolio, contractSymbol, crossTrigger, isolatedTrigger, readDecimal, readPosition, scenarioTriggers, simulatePortfolio,
 } from '../liquidation.mjs';
 
 const near = (actual, expected, tolerance = 1e-8) =>
@@ -131,4 +131,43 @@ test('uses mark price to estimate a missing PnL and keeps supplied PnL authorita
   assert.equal(actual.pnl, 0);
   assert.equal(actual.rate, 0);
   assert.equal(actual.estimatedPnl, false);
+});
+
+test('finds the uniform liquidation thresholds in both price directions', () => {
+  const onlyShort = buildPortfolio(100, [position(0, { side: 'short', pnl: '0' })]);
+  const { cross } = scenarioTriggers(onlyShort);
+  assert.equal(cross.status, 'estimate');
+  assert.ok(cross.move > 0);
+  near(simulatePortfolio(onlyShort, () => cross.move).cross.gap, 0);
+
+  const isolated = buildPortfolio(100, [
+    position(0, { mode: 'isolated', pnl: '0', margin: '40' }),
+    position(1, { mode: 'isolated', side: 'short', pnl: '0', margin: '60' }),
+  ]);
+  const result = scenarioTriggers(isolated);
+  assert.equal(result.cross, null);
+  assert.ok(result.isolated[0].move < 0);
+  assert.ok(result.isolated[1].move > 0);
+
+  const zeroPrice = buildPortfolio(1800, [position(0, { rate: '0' })]);
+  assert.equal(scenarioTriggers(zeroPrice).cross.move, -1);
+  assert.equal(simulatePortfolio(zeroPrice, () => -1).cross.breached, true);
+});
+
+test('finds liquidation by scaling the custom moves together', () => {
+  const portfolio = buildPortfolio(830, [
+    position(0),
+    position(1, { symbol: 'ETH', side: 'short', quantity: '1', entry: '500', pnl: '50' }),
+    position(2, { symbol: 'SOL', mode: 'isolated', quantity: '1', entry: '200', pnl: '-20', margin: '50' }),
+  ]);
+  const moves = (symbol) => ({ BTC: -.3, ETH: .3, SOL: -.2 })[symbol];
+  const { cross, isolated } = scenarioTriggers(portfolio, moves);
+  assert.ok(cross.move > 1);
+  assert.ok(isolated[0].move < 1);
+  near(simulatePortfolio(portfolio, (symbol) => moves(symbol) * cross.move).cross.gap, 0);
+  near(simulatePortfolio(portfolio, (symbol) => moves(symbol) * isolated[0].move).isolated[0].gap, 0);
+
+  assert.equal(scenarioTriggers(portfolio, () => 0).cross.status, 'none');
+  assert.equal(scenarioTriggers(buildPortfolio(1900, [position(0)]), () => -.5).cross.status, 'none');
+  assert.equal(scenarioTriggers(buildPortfolio(18, [position(0)]), () => 0).cross.status, 'now');
 });

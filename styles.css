@@ -3776,7 +3776,7 @@ body.modal-open {
 }
 .liq-card + .liq-card { margin-top: 0; }
 .liq-card { min-width: 0; }
-.liq-card h2, .liq-section-heading h2, .liq-position h3, .liq-method summary {
+.liq-card h2, .liq-section-heading h2, .liq-position__title, .liq-method summary {
   font-size: 16px;
   font-weight: 650;
   line-height: 24px;
@@ -3785,16 +3785,58 @@ body.modal-open {
   text-wrap: pretty;
 }
 .liq-card h2 { margin-bottom: 12px; }
-.liq-section-heading, .liq-position__header, .liq-undo {
+.liq-section-heading, .liq-undo {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
-.liq-section-heading, .liq-position__header { margin-bottom: 8px; }
-.liq-position h3 { overflow-wrap: anywhere; }
+.liq-section-heading { margin-bottom: 8px; }
+.liq-position__summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 44px;
+  gap: 8px;
+  list-style: none;
+  cursor: pointer;
+}
+.liq-position__summary::-webkit-details-marker { display: none; }
+.liq-position__summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 8px; }
+.liq-position__summary-text { display: grid; gap: 4px; min-width: 0; }
+.liq-position__title { overflow-wrap: anywhere; }
+.liq-position__meta { color: var(--text-secondary); font: 400 13px/20px var(--font); overflow-wrap: anywhere; }
+.liq-position__chevron {
+  flex: none;
+  border-radius: 50%;
+  color: var(--text-secondary);
+  transition: transform 240ms cubic-bezier(.34, 1.32, .64, 1), background 200ms ease-in-out;
+}
+.liq-position__summary:hover .liq-position__chevron {
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+  color: var(--text);
+}
+.liq-position[open] .liq-position__chevron { transform: rotate(180deg); }
+.liq-position[open] .liq-position__summary {
+  position: sticky;
+  top: calc(var(--topbar-h) + var(--lang-banner-h));
+  z-index: 2;
+  margin-bottom: 12px;
+  background: var(--surface);
+}
+.liq-position[open] .liq-position__meta { display: none; }
+.liq-position__actions { display: flex; justify-content: flex-end; }
 .liq-undo { margin-top: 8px; }
 
+@supports selector(details::details-content) {
+  .liq-position { interpolate-size: allow-keywords; }
+  .liq-position::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition: block-size 280ms cubic-bezier(.2, .75, .3, 1), content-visibility 280ms allow-discrete;
+  }
+  .liq-position[open]::details-content { block-size: auto; }
+}
 .liq-action {
   border: 0;
   background: transparent;
@@ -4060,8 +4102,8 @@ body.modal-open {
   outline-offset: 2px;
 }
 .liq-range {
-  --fill: 25%;
-  --track: linear-gradient(to right, var(--accent) 0 var(--fill), var(--divider) var(--fill) 100%);
+  --neutral: 25%;
+  --track: linear-gradient(to right, #e24850 0%, #929296 var(--neutral), #239858 100%);
   appearance: none;
   display: block;
   width: 100%;
@@ -4072,13 +4114,13 @@ body.modal-open {
   background: transparent;
   cursor: pointer;
 }
-.liq-range::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: var(--track); }
-.liq-range::-moz-range-track { height: 4px; border-radius: 4px; background: var(--track); }
+.liq-range::-webkit-slider-runnable-track { height: 6px; border-radius: 4px; background: var(--track); }
+.liq-range::-moz-range-track { height: 6px; border-radius: 4px; background: var(--track); }
 .liq-range::-webkit-slider-thumb {
   appearance: none;
   width: 24px;
   height: 24px;
-  margin-top: -10px;
+  margin-top: -9px;
   border: 1px solid var(--border);
   border-radius: 50%;
   background: #fff;
@@ -4122,4 +4164,33 @@ body.modal-open {
 }
 @media (max-width: 360px) {
   .liq-position .liq-fields { grid-template-columns: 1fr; }
+}
+
+.liq-thresholds {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+.liq-thresholds h3 {
+  margin: 0 0 4px;
+  font: 650 14px/20px var(--font);
+}
+.liq-thresholds dt, .liq-thresholds dd { min-width: 0; }
+.liq-thresholds dl > :last-child { padding-bottom: 0; }
+.liq-threshold-moves {
+  margin-top: -4px;
+  padding: 0 0 8px;
+  color: var(--text-secondary);
+  text-align: end;
+  font: 400 13px/20px var(--font);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.liq-threshold-moves dd { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 8px; margin: 0; }
+.liq-threshold-moves span { white-space: nowrap; }
+.liq-threshold-moves + .liq-metric { border-top: 1px solid var(--divider); }
+
+@media (prefers-reduced-motion: reduce) {
+  .liq-position::details-content { transition: none; }
 }

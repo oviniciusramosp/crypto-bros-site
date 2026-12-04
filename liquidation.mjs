@@ -85,12 +85,15 @@ function evaluate(equity, positions, moves = () => 0) {
   return { equity: projectedEquity, pnlChange, maintenance, gap, breached: gap <= tolerance };
 }
 
-function trigger(equity, positions, moving = positions, declineOnly = false) {
+function gapSlope(positions, moves = () => 1) {
+  return positions.reduce((total, p) => total + p.quantity * p.mark * (p.direction - p.rate) * moves(p.symbol), 0);
+}
+
+function trigger(equity, positions, { moving = positions, declineOnly = false, allowZeroPrice = false } = {}) {
   const current = evaluate(equity, positions);
   if (current.breached) return { status: 'now', move: 0 };
-  const slope = moving.reduce((total, p) => total + p.quantity * p.mark * (p.direction - p.rate), 0);
-  const move = -current.gap / slope;
-  if (!Number.isFinite(move) || move <= -1 || (declineOnly && move >= 0)) {
+  const move = -current.gap / gapSlope(moving);
+  if (!Number.isFinite(move) || move < -1 || (!allowZeroPrice && move === -1) || (declineOnly && move >= 0)) {
     return { status: 'none', move: null };
   }
   return { status: 'estimate', move };
@@ -126,7 +129,37 @@ export function crossTrigger(portfolio, symbol) {
   const { crossed, crossEquity } = portfolio;
   if (!crossed.length) return null;
   const moving = symbol ? crossed.filter((p) => p.symbol === symbol) : crossed;
-  return trigger(crossEquity, crossed, moving, !symbol);
+  return trigger(crossEquity, crossed, { moving, declineOnly: !symbol });
+}
+
+export function scenarioTriggers(portfolio, moves) {
+  const { crossed, isolated, crossEquity } = portfolio;
+  let maxScale = Infinity;
+  if (moves) {
+    for (const { symbol } of [...crossed, ...isolated]) {
+      const move = moves(symbol);
+      if (move < 0) maxScale = Math.min(maxScale, -1 / move);
+    }
+  }
+
+  function findTrigger(equity, positions) {
+    if (!moves) return trigger(equity, positions, { allowZeroPrice: true });
+    const current = evaluate(equity, positions);
+    if (current.breached) return { status: 'now', move: 0 };
+
+    // A custom scenario scales all entered variations together. Stop when
+    // any contract reaches zero rather than projecting negative prices.
+    const scale = -current.gap / gapSlope(positions, moves);
+    if (!Number.isFinite(scale) || scale <= 0 || scale > maxScale) return { status: 'none', move: null };
+    return { status: 'estimate', move: scale };
+  }
+
+  return {
+    cross: crossed.length ? findTrigger(crossEquity, crossed) : null,
+    isolated: isolated.map((position) => ({
+      position, ...findTrigger(position.margin + position.pnl, [position]),
+    })),
+  };
 }
 
 export function simulatePortfolio(portfolio, moves) {
