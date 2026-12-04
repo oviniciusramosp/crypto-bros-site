@@ -33,10 +33,8 @@ self.addEventListener('fetch', (e) => {
     );
     return;
   }
-  // Library picks ship as plain data, with no ?v= bump to invalidate them the way
-  // app.js/styles.css get one. Stale-while-revalidate would hide a newly added book
-  // until the second visit, so this one file is network-first with a cache fallback.
-  if (url.pathname.endsWith('/data/books.json')) {
+  // Bundled data without a versioned URL should be fresh on the first visit.
+  if (url.pathname.endsWith('/data/books.json') || url.pathname === '/data/charts/btc-realized-price.json') {
     e.respondWith((async () => {
       try {
         const res = await fetch(req.url, { cache: 'no-cache' });

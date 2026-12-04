@@ -1937,11 +1937,16 @@ async function loadRealizedPrice() {
   if (realizedPriceRequest && Date.now() - realizedPriceFetchedAt < 3600_000) return realizedPriceRequest;
   realizedPriceFetchedAt = Date.now();
   realizedPriceRequest = (async () => {
-    const res = await fetch(`${CONFIG.workerBase}/web/realized-price`);
-    if (!res.ok) throw new Error(`realized price ${res.status}`);
-    const { history } = await res.json();
-    if (!Array.isArray(history)) throw new Error('invalid realized price payload');
-    return history;
+    const urls = ['/data/charts/btc-realized-price.json', `${CONFIG.workerBase}/web/realized-price`];
+    for (const url of urls) {
+      try {
+        const res = await fetch(url, { signal: AbortSignal.timeout(10000) });
+        if (!res.ok) continue;
+        const { history } = await res.json();
+        if (Array.isArray(history) && history.length) return history;
+      } catch { /* try the other first-party data source */ }
+    }
+    throw new Error('Realized price history unavailable');
   })().catch(() => {
     realizedPriceRequest = null;
     return [];
