@@ -11,7 +11,7 @@ const uniformProgress = (value) => (value - UNIFORM_MIN) / (UNIFORM_MAX - UNIFOR
 const clampUniform = (value) => Math.min(UNIFORM_MAX, Math.max(UNIFORM_MIN, value));
 const readUniform = (value) => readDecimal(value.replace(/\s*%\s*$/, ''));
 const SIZE_OPTIONS = [['coins', 'sizeCoins'], ['mark', 'sizeAtMark'], ['entry', 'sizeAtEntry']];
-const POSITION_FIELDS = ['symbol', 'side', 'mode', 'margin', 'entry', ...Object.values(SIZE_FIELDS), 'pnl', 'markInput', 'rate'];
+const POSITION_FIELDS = ['symbol', 'side', 'mode', 'margin', 'entry', ...Object.values(SIZE_FIELDS), 'pnl', 'rate'];
 const emptyPosition = () => ({
   symbol: '', side: 'long', mode: 'cross', margin: '', entry: '', sizeMode: 'coins', quantity: '',
   markSize: '', entrySize: '', pnl: '', markInput: '', quotedAt: null, rate: '',
@@ -111,9 +111,9 @@ export function mountLiquidation(root, escape, { draftKey, accountId, getQuote }
     </div>`;
   }
 
-  function metric(key, value, { main = false, danger = false, tone = '' } = {}) {
+  function metric(key, value, { main = false, danger = false } = {}) {
     return `<div class="liq-metric${main ? ' liq-metric--main' : ''}${danger ? ' liq-metric--danger' : ''}">
-      <dt>${label(key)}</dt><dd${tone ? ` data-pnl-tone="${tone}"` : ''}>${escape(value)}</dd></div>`;
+      <dt>${label(key)}</dt><dd>${escape(value)}</dd></div>`;
   }
 
   function showError(id, key) {
@@ -149,11 +149,11 @@ export function mountLiquidation(root, escape, { draftKey, accountId, getQuote }
       const quote = p.pnl.trim() ? null : getQuote(contractSymbol(p.symbol));
       const button = find('site-quote-' + i);
       const caption = find('site-quote-' + i + '-caption');
-      const usingQuote = p.quotedAt && !p.pnl.trim();
+      const usingReference = !p.pnl.trim() && readDecimal(p.markInput) > 0;
       button.hidden = !quote;
-      caption.hidden = !quote && !usingQuote;
-      if (usingQuote) {
-        caption.textContent = t('quoteApplied', { time: quoteTime.format(p.quotedAt) });
+      caption.hidden = !quote && !usingReference;
+      if (usingReference) {
+        caption.textContent = p.quotedAt ? t('quoteApplied', { time: quoteTime.format(p.quotedAt) }) : t('savedMarkApplied');
       } else if (quote) {
         caption.textContent = t('quoteReady', { price: priceNumber.format(quote.price) + ' USD' });
       }
@@ -179,12 +179,11 @@ export function mountLiquidation(root, escape, { draftKey, accountId, getQuote }
         ${field(id('entry'), 'entry', position.entry, { unit: 'USDT', placeholder: '2000' })}
         ${field(id('rate'), 'rate', position.rate, { unit: '%', placeholder: rateNumber.format(DEFAULT_MAINTENANCE_PERCENT), hint: t('rateHelp', { rate: rateNumber.format(DEFAULT_MAINTENANCE_PERCENT) }) })}
         ${field(id('pnl'), 'pnl', position.pnl, { unit: 'USDT', inputmode: 'text', hint: t('pnlHelp') })}
-        ${field(id('markInput'), 'markInput', position.markInput, { unit: 'USDT', hint: t('markHelp') })}
-      </div>
-      <div class="liq-quote">
-        <p class="liq-help" id="liq-site-quote-${i}-caption" hidden></p>
-        <button class="liq-action" id="liq-site-quote-${i}" type="button" data-quote="${i}"
-          aria-describedby="liq-site-quote-${i}-caption" hidden>${label('useQuote')}</button>
+        <div class="liq-quote">
+          <p class="liq-help" id="liq-site-quote-${i}-caption" hidden></p>
+          <button class="liq-action" id="liq-site-quote-${i}" type="button" data-quote="${i}"
+            aria-describedby="liq-site-quote-${i}-caption" hidden>${label('useQuote')}</button>
+        </div>
       </div>
       <dl class="liq-metrics liq-position__metrics" id="liq-position-${i}-result"></dl>
     </article>`;
@@ -301,13 +300,16 @@ export function mountLiquidation(root, escape, { draftKey, accountId, getQuote }
       marginLabel.firstChild.textContent = t(raw.mode === 'isolated' ? 'isolatedMargin' : 'margin');
       root.querySelector(`[data-remove="${i}"]`).setAttribute('aria-label', t('removeNamed', { name: heading }));
       POSITION_FIELDS.forEach((key) => showError('position-' + i + '-' + key, errors[key]));
-      find('position-' + i + '-pnl').dataset.pnlTone = pnlTone(readDecimal(raw.pnl));
       if (position) position = aligned.find((p) => p.id === i) || position;
+      const pnlInput = find('position-' + i + '-pnl');
+      const estimated = position?.estimatedPnl;
+      pnlInput.labels[0].firstChild.textContent = t(estimated ? 'estimatedPnl' : 'pnl');
+      pnlInput.placeholder = estimated ? quoteNumber.format(position.pnl) : '';
+      pnlInput.dataset.pnlTone = pnlTone(estimated ? position.pnl : readDecimal(raw.pnl));
       const liquidation = position?.isolated ? isolatedTrigger(position)
         : position && portfolio ? crossTrigger(portfolio, position.symbol) : null;
       find('position-' + i + '-result').innerHTML =
         metric('mark', position ? markPrice(position.mark) : '–') +
-        (position?.estimatedPnl ? metric('estimatedPnl', usdt(position.pnl), { tone: pnlTone(position.pnl) }) : '') +
         metric('liquidationPrice', triggerText(liquidation, { price: position?.mark }), {
           danger: liquidation?.status === 'now',
         });
@@ -352,11 +354,9 @@ export function mountLiquidation(root, escape, { draftKey, accountId, getQuote }
       if (!positionField) return;
       const [, index, key] = positionField;
       const position = draft.positions[Number(index)];
-      if (key === 'markInput') position.quotedAt = null;
-      if (key === 'symbol' && position.quotedAt && contractSymbol(position.symbol) !== contractSymbol(input.value)) {
+      if (key === 'pnl' || (key === 'symbol' && contractSymbol(position.symbol) !== contractSymbol(input.value))) {
         position.markInput = '';
         position.quotedAt = null;
-        find('position-' + index + '-markInput').value = '';
       }
       position[key] = input.value;
       if (key === 'sizeMode') find('position-' + index + '-size').innerHTML = renderSize(position, index);
@@ -420,7 +420,6 @@ export function mountLiquidation(root, escape, { draftKey, accountId, getQuote }
       if (!quote || position.pnl.trim()) return;
       position.markInput = quoteNumber.format(quote.price);
       position.quotedAt = quote.updatedAt;
-      find('position-' + index + '-markInput').value = position.markInput;
       store();
       refresh();
       return;

@@ -3857,9 +3857,15 @@ body.modal-open {
   color: var(--text-secondary);
   pointer-events: none;
 }
-.liq-quote { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; }
-.liq-quote:has([id$="-caption"]:not([hidden]), button:not([hidden])) { margin-top: 8px; }
+.liq-quote { display: grid; align-self: end; justify-items: start; gap: 4px; }
+.liq-quote:not(:has(> :not([hidden]))) { display: none; }
 .liq-quote .liq-help { margin: 0; }
+.liq-quote .liq-action { background: color-mix(in srgb, var(--text) 8%, transparent); }
+.liq-quote .liq-action:hover { background: color-mix(in srgb, var(--text) 14%, transparent); }
+.liq-page .calc-field__input[data-pnl-tone]:not([data-pnl-tone=""])::placeholder {
+  color: currentColor;
+  opacity: 1;
+}
 .liq-select:focus-visible, .liq-action:focus-visible, .liq-method summary:focus-visible, .liq-switch label:has(input:focus-visible) {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
