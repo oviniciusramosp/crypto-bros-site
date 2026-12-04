@@ -88,3 +88,47 @@ test('accepts signed local decimals and rejects invalid marks or maintenance rat
   assert.deepEqual(bad.errors, { rate: 'rateError', pnl: 'markError' });
   assert.equal(bad.position, null);
 });
+
+test('converts either USDT size reference to the same quantity and trigger', () => {
+  for (const sample of [
+    { side: 'long', pnl: '-200', current: '1800', mark: 900 },
+    { side: 'long', pnl: '200', current: '2200', mark: 1100 },
+    { side: 'short', pnl: '-200', current: '2200', mark: 1100 },
+    { side: 'short', pnl: '200', current: '1800', mark: 900 },
+  ]) {
+    const { side, pnl, current, mark } = sample;
+    const coinPosition = position(0, { side, pnl });
+    for (const size of [{ sizeMode: 'mark', markSize: current }, { sizeMode: 'entry', entrySize: '2000' }]) {
+      const dollarPosition = position(0, { quantity: '', side, pnl, ...size });
+      near(dollarPosition.quantity, 2);
+      near(dollarPosition.mark, mark);
+      assert.deepEqual(
+        crossTrigger(buildPortfolio(1000, [dollarPosition]), 'BTC'),
+        crossTrigger(buildPortfolio(1000, [coinPosition]), 'BTC'),
+      );
+    }
+  }
+  const bad = readPosition({ symbol: 'BTC', entry: '1000', sizeMode: 'mark', markSize: '100', pnl: '100', margin: '20', rate: '' });
+  assert.equal(bad.errors.markSize, 'notionalError');
+  assert.equal(bad.position, null);
+});
+
+test('uses mark price to estimate a missing PnL and keeps supplied PnL authoritative', () => {
+  const variants = [
+    { sizeMode: 'coins', quantity: '2' },
+    { sizeMode: 'mark', markSize: '1800' },
+    { sizeMode: 'entry', entrySize: '2000' },
+  ];
+  for (const size of variants) {
+    const estimated = position(0, { ...size, pnl: '', markInput: '900', rate: '' });
+    near(estimated.quantity, 2);
+    near(estimated.pnl, -200);
+    assert.equal(estimated.estimatedPnl, true);
+    assert.equal(estimated.rate, .005);
+  }
+  const actual = position(0, { pnl: '0', markInput: '900', rate: '0' });
+  assert.equal(actual.mark, 1000);
+  assert.equal(actual.pnl, 0);
+  assert.equal(actual.rate, 0);
+  assert.equal(actual.estimatedPnl, false);
+});

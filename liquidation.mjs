@@ -12,34 +12,60 @@ export function contractSymbol(input) {
   return /^[A-Z0-9]{1,24}$/.test(base) ? base : '';
 }
 
+export const DEFAULT_MAINTENANCE_PERCENT = 0.5;
+export const SIZE_FIELDS = { coins: 'quantity', mark: 'markSize', entry: 'entrySize' };
+
+export function sizeField(input) {
+  return Object.hasOwn(SIZE_FIELDS, input.sizeMode) ? SIZE_FIELDS[input.sizeMode] : 'quantity';
+}
+
 export function readPosition(input) {
   const symbol = contractSymbol(input.symbol);
   const entry = readDecimal(input.entry);
-  const quantity = readDecimal(input.quantity);
-  const pnl = readDecimal(input.pnl);
-  const margin = readDecimal(input.margin);
-  const rate = input.rate.trim() ? readDecimal(input.rate) : 0;
+  const sizeKey = sizeField(input);
+  const size = readDecimal(input[sizeKey]);
+  const hasPnl = Boolean(input.pnl?.trim());
+  const suppliedMark = readDecimal(input.markInput);
+  const rate = input.rate?.trim() ? readDecimal(input.rate) : DEFAULT_MAINTENANCE_PERCENT;
   const direction = input.side === 'short' ? -1 : 1;
+  const margin = readDecimal(input.margin);
   const errors = {};
+  let pnl = readDecimal(input.pnl);
   if (!symbol) errors.symbol = 'symbolError';
   if (!(entry > 0)) errors.entry = 'positiveError';
-  if (!(quantity > 0)) errors.quantity = 'positiveError';
-  if (pnl === null) errors.pnl = 'numberError';
+  if (!(size > 0)) errors[sizeKey] = 'positiveError';
+  if (hasPnl && pnl === null) errors.pnl = 'numberError';
+  if (!hasPnl && !(suppliedMark > 0)) errors.markInput = 'positiveError';
   if (margin === null || margin < 0 || (input.mode === 'isolated' && margin === 0)) {
     errors.margin = input.mode === 'isolated' ? 'positiveError' : 'nonnegativeError';
   }
   if (rate === null || rate < 0 || rate >= 100) errors.rate = 'rateError';
 
-  const mark = entry + direction * pnl / quantity;
-  if (!errors.entry && !errors.quantity && !errors.pnl && (!(mark > 0) || !Number.isFinite(mark * quantity))) {
-    errors.pnl = 'markError';
+  let quantity = size;
+  if (sizeKey === 'entrySize') quantity = size / entry;
+  if (sizeKey === 'markSize') {
+    // Current notional minus signed PnL gives the entry notional.
+    quantity = hasPnl ? (size - direction * pnl) / entry : size / suppliedMark;
+    if (!errors.entry && !errors[sizeKey] && !errors.pnl && !errors.markInput && !(quantity > 0)) {
+      errors[sizeKey] = 'notionalError';
+    }
+  }
+
+  const mark = !hasPnl ? suppliedMark
+    : sizeKey === 'markSize' ? size / quantity
+    : entry + direction * pnl / quantity;
+  if (!errors.entry && !errors[sizeKey] && !errors.pnl && !errors.markInput &&
+      (!(mark > 0) || !Number.isFinite(mark * quantity))) {
+    errors[hasPnl ? 'pnl' : 'markInput'] = 'markError';
   }
   if (Object.keys(errors).length) return { errors, position: null };
+
+  if (!hasPnl) pnl = direction * quantity * (mark - entry);
   return {
     errors,
     position: {
       id: input.id, symbol, direction, isolated: input.mode === 'isolated',
-      quantity, mark, pnl, margin, rate: rate / 100,
+      quantity, mark, pnl, margin, rate: rate / 100, estimatedPnl: !hasPnl,
     },
   };
 }

@@ -1201,7 +1201,14 @@ const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 const DELTA_STALE_MS = 6 * 60 * 60 * 1000; // app chartDeltaService DELTA_STALE_MS
 
 /** Latest prices — full market list (marquee uses first 9). */
-let marqueePrices = []; // { id, sym, price, chg }
+let marqueePrices = []; // { id, sym, price, chg, updatedAt }
+const LIQUIDATION_QUOTE_MAX_AGE_MS = 10 * 60 * 1000;
+
+function getLiquidationQuote(symbol) {
+  const quote = marqueePrices.find((coin) => coin.sym === symbol);
+  return quote && Number.isFinite(quote.price) && quote.price > 0 &&
+    Date.now() - quote.updatedAt <= LIQUIDATION_QUOTE_MAX_AGE_MS ? quote : null;
+}
 /** Layered chart result cache: key → { points, fetchedAt } */
 const chartCache = {};
 /** Bundled chart points cache: coinId → {t,c}[] */
@@ -1270,11 +1277,15 @@ async function fetchPrices() {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`coingecko ${res.status}`);
   const rows = await res.json();
+  const fetchedAt = Date.now();
   const byId = {};
   rows.forEach((r) => { byId[r.id] = r; });
   return MARKET_COINS.map((c) => {
     const r = byId[c.id] || {};
-    return { id: c.id, sym: c.sym, price: r.current_price, chg: r.price_change_percentage_24h };
+    return {
+      id: c.id, sym: c.sym, price: r.current_price, chg: r.price_change_percentage_24h,
+      updatedAt: Date.parse(r.last_updated) || fetchedAt,
+    };
   });
 }
 function marqueeItemHtml(c) {
@@ -1303,6 +1314,7 @@ async function refreshMarquee() {
       if (mmState.points) renderMarketChart();
     }
   } catch (e) { /* keep previous prices */ }
+  liquidationPage?.refreshQuotes();
 }
 function startMarquee() {
   const el = $('marquee');
@@ -10141,13 +10153,19 @@ function loadPosPage() {
 }
 
 let liquidationPage;
+let liquidationAccount;
 
 async function loadLiquidationPage() {
   const body = $('calc-liquidation-body');
   try {
-    const { mountLiquidation } = await import('./liquidation-view.mjs?v=1');
+    const { mountLiquidation } = await import('./liquidation-view.mjs?v=2');
     if (currentView !== 'liquidation' || !isLoggedIn()) return;
-    liquidationPage ??= mountLiquidation(body, escapeHtml, LIQUIDATION_DRAFT_KEY);
+    const owner = decodeJwt(getSession())?.sub ?? null;
+    if (liquidationPage && liquidationAccount !== owner) resetLiquidationPage();
+    liquidationAccount = owner;
+    liquidationPage ??= mountLiquidation(body, escapeHtml, {
+      draftKey: LIQUIDATION_DRAFT_KEY, accountId: owner, getQuote: getLiquidationQuote,
+    });
     liquidationPage.render(I18N.lang, (key, vars) => I18N.t('liquidation.' + key, vars));
   } catch (error) {
     console.error('Could not load liquidation calculator', error);
@@ -10158,8 +10176,17 @@ async function loadLiquidationPage() {
 function resetLiquidationPage() {
   liquidationPage?.destroy();
   liquidationPage = null;
+  liquidationAccount = null;
   try { sessionStorage.removeItem(LIQUIDATION_DRAFT_KEY); } catch { /* Storage is optional. */ }
 }
+
+window.addEventListener('storage', (event) => {
+  if (event.key !== SESSION_KEY || !liquidationPage) return;
+  const owner = decodeJwt(event.newValue)?.sub ?? null;
+  if (event.newValue && owner === liquidationAccount) return;
+  resetLiquidationPage();
+  if (currentView === 'liquidation') setView('feed');
+});
 
 function openDcaCalculator() {
   setView('dca');
