@@ -3824,7 +3824,19 @@ body.modal-open {
   margin-bottom: 12px;
   background: var(--surface);
 }
-.liq-position[open] .liq-position__meta { display: none; }
+.liq-position[open] .liq-position__meta,
+.liq-position[open] .liq-position__pnl { display: none; }
+.liq-position__pnl {
+  display: grid;
+  flex: none;
+  max-width: 52%;
+  margin-inline-start: auto;
+  text-align: end;
+  overflow-wrap: anywhere;
+  font: 600 14px/20px var(--font);
+  font-variant-numeric: tabular-nums;
+}
+.liq-position__pnl-percent { font-size: 13px; }
 .liq-position__actions { display: flex; justify-content: flex-end; }
 .liq-undo { margin-top: 8px; }
 

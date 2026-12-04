@@ -171,6 +171,7 @@ export function mountLiquidation(root, escape, { draftKey, accountId, getQuote }
           <span class="liq-position__title" id="liq-position-${i}-title">${escape(title(position, i))}</span>
           <span class="liq-position__meta" id="liq-position-${i}-meta"></span>
         </span>
+        <span class="liq-position__pnl" id="liq-position-${i}-pnl-preview" hidden></span>
         <svg class="liq-position__chevron" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" fill="none">
           <path d="m5 8 5 5 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
@@ -198,6 +199,21 @@ export function mountLiquidation(root, escape, { draftKey, accountId, getQuote }
         </button>
       </div>
     </details>`;
+  }
+
+  function renderPnlPreview(index, pnl, margin, estimated) {
+    const preview = find('position-' + index + '-pnl-preview');
+    preview.hidden = pnl === null;
+    if (preview.hidden) return;
+    const returnOnMargin = margin > 0 ? pnl / margin : null;
+    preview.dataset.pnlTone = pnlTone(pnl);
+    preview.innerHTML = `
+      <span class="liq-sr-only">${label(estimated ? 'estimatedPnl' : 'pnl')}</span>
+      <span class="liq-position__pnl-value">${escape(usdt(pnl))}</span>
+      <span class="liq-position__pnl-percent">
+        <span class="liq-sr-only">${label('pnlOnMargin')}</span>
+        ${Number.isFinite(returnOnMargin) ? escape(percent(returnOnMargin)) : '–'}
+      </span>`;
   }
 
   function renderPositions() {
@@ -357,7 +373,9 @@ export function mountLiquidation(root, escape, { draftKey, accountId, getQuote }
       const estimated = position?.estimatedPnl;
       pnlInput.labels[0].firstChild.textContent = t(estimated ? 'estimatedPnl' : 'pnl');
       pnlInput.placeholder = estimated ? quoteNumber.format(position.pnl) : '';
-      pnlInput.dataset.pnlTone = pnlTone(estimated ? position.pnl : readDecimal(raw.pnl));
+      const pnl = estimated ? position.pnl : readDecimal(raw.pnl);
+      pnlInput.dataset.pnlTone = pnlTone(pnl);
+      renderPnlPreview(i, pnl, readDecimal(raw.margin), estimated);
       const liquidation = position?.isolated ? isolatedTrigger(position)
         : position && portfolio ? crossTrigger(portfolio, position.symbol) : null;
       const meta = t(raw.side === 'short' ? 'short' : 'long') + ' · ' + t(raw.mode === 'isolated' ? 'isolated' : 'cross');
