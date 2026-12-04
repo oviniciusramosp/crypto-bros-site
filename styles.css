@@ -163,6 +163,11 @@
   font-display: block;
 }
 .cbi { font-family: 'cryptobros-icons'; font-style: normal; font-weight: normal; line-height: 1; speak: never; }
+@font-face {
+  font-family: 'Ionicons';
+  src: url('./assets/fonts/Ionicons.ttf') format('truetype');
+  font-display: block;
+}
 /* Sidebar nav always uses the solid glyph; color handles idle/active. */
 .cbi--btc::before { content: '\f002'; }                            /* btc-lg (filled) */
 
@@ -2221,6 +2226,12 @@ body.modal-open {
   z-index: 1;
 }
 .nb-chart__legend[hidden] { display: none; }
+.nb-chart__legend--price {
+  height: auto;
+  min-height: 20px;
+  row-gap: 4px;
+  padding-bottom: 4px;
+}
 .nb-chart__legend-item {
   display: inline-flex;
   align-items: center;

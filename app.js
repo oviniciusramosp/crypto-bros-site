@@ -985,7 +985,7 @@ const RSI_HEIGHT_FULL = 100;
 const RSI_HEIGHT_HALF = 75;
 const CHART_PAD = { top: 16, right: 20, bottom: 16, left: 0 }; // DEFAULT_PADDING
 const CHART_PAD_INLINE = { top: 8, right: 20, bottom: 8, left: 0 }; // INLINE_PADDING
-const RSI_PAD_INLINE = { top: 2, right: 20, bottom: 0, left: 0 };
+const RSI_PAD_INLINE = { top: 8, right: 20, bottom: 4, left: 0 };
 // Candle metrics (app candleConstants)
 const CANDLE_MIN_WIDTH = 1.5;
 const CANDLE_MAX_WIDTH = 14;
@@ -1067,16 +1067,26 @@ function chartAxisSvg(geom, opts) {
     }
   }
   if (showX && pts && pts.length >= 2) {
-    const count = Math.min(4, pts.length);
+    const count = Math.min(4, pts.length, Math.max(2, Math.floor(chartW / 76) + 1));
     for (let i = 0; i < count; i++) {
-      if (showY && i === count - 1) continue;
+      if (showY && count >= 4 && i === count - 1) continue;
       const idx = Math.round((pts.length - 1) * (i / (count - 1)));
       const p = pts[idx];
       const x = i === 0 ? p.x + 8 : p.x;
-      svg += `<text x="${x.toFixed(1)}" y="${(P.top + chartH + 12).toFixed(1)}" fill="${color}" font-size="9" font-family="Inter, system-ui, sans-serif" text-anchor="${i === 0 ? 'start' : 'middle'}">${escapeHtml(formatXAxisLabel(p.t, days))}</text>`;
+      const anchor = i === 0 ? 'start' : i === count - 1 ? 'end' : 'middle';
+      svg += `<text x="${x.toFixed(1)}" y="${(P.top + chartH + 12).toFixed(1)}" fill="${color}" font-size="9" font-family="Inter, system-ui, sans-serif" text-anchor="${anchor}">${escapeHtml(formatXAxisLabel(p.t, days))}</text>`;
     }
   }
   return svg;
+}
+
+function chartPadForAxes(pad, { showXAxis, showYAxis, horizontalLines }, legendHeight = 0) {
+  const rightLabels = (horizontalLines || []).some((line) => line.labelV === 'right' && line.label);
+  return {
+    ...pad,
+    bottom: pad.bottom + legendHeight + (showXAxis ? AXIS_X_GUTTER : 0),
+    right: showYAxis || rightLabels ? AXIS_Y_GUTTER : pad.right,
+  };
 }
 const CHART_CACHE_TTL = 5 * 60 * 1000; // app DEFAULT_CHART_REFETCH_MS
 const CHART_GAP_MAX_DAYS = 365; // CoinGecko free tier max per request
@@ -1097,6 +1107,12 @@ const EMA_COLORS = {
 const EMA_STROKE_WIDTH = 1.5;
 const EMA_OPACITY = 0.7;
 const EMA_LEGEND_RESERVED_HEIGHT = 20;
+const BTC_PRICE_OVERLAYS = {
+  realized: { color: '#B388FF', label: 'widget.realizedPrice' },
+  bottom: { color: EMA_COLORS.orange, label: 'widget.cycleBottomZone' },
+  bull: { color: EMA_COLORS.green, label: 'widget.bullMarketZone' },
+};
+const BTC_ZONE_OPACITY = 0.14;
 const EMA_WARMUP_MULTIPLIER = 4;
 const MAX_CHART_DAYS = 6000;
 const HLINE_STROKE_WIDTH = 1;
@@ -1507,10 +1523,10 @@ function periodDays(key) {
   return p ? p.days : 180;
 }
 
-function sliceChartPoints(points, days, livePrice) {
+function sliceChartPoints(points, days, livePrice, fromDate) {
   if (!points || points.length === 0) return [];
   const ref = points[points.length - 1].t;
-  const cutoff = ref - days * 24 * 60 * 60 * 1000;
+  const cutoff = fromDate ? Date.parse(`${fromDate}T00:00:00Z`) : ref - days * ONE_DAY_MS;
   let sliced = points.filter((p) => p.t >= cutoff);
   if (sliced.length < 2) sliced = points.slice(-2);
   if (livePrice != null && isFinite(livePrice) && sliced.length > 0) {
@@ -1749,6 +1765,18 @@ function calculateWeeklyEmaFromValues(timestamps, values, period, accum) {
   return interpolateAnchors(sparse);
 }
 
+function calculateWeeklySma(daily, period) {
+  const weekEnds = groupByCalendarWeek(daily.map((p) => p.t));
+  const sparse = new Array(daily.length).fill(null);
+  let sum = 0;
+  for (let i = 0; i < weekEnds.length; i++) {
+    sum += daily[weekEnds[i]].c;
+    if (i >= period) sum -= daily[weekEnds[i - period]].c;
+    if (i >= period - 1) sparse[weekEnds[i]] = sum / period;
+  }
+  return interpolateAnchors(sparse);
+}
+
 function projectWeeklyEmaFromAnchors(timestamps, values, period, bundledByWeek, accum) {
   const n = timestamps.length;
   const sparse = new Array(n).fill(null);
@@ -1898,29 +1926,108 @@ function emaLegendLabel(ema) {
   return label;
 }
 
-// Solid Ionicons (viewBox 512) used as chart markers — common names from content.
-const CHART_ICON_PATHS = {
-  flag: '<path d="M80 480a16 16 0 01-16-16V68.13a24 24 0 0111.9-20.72C88 40.38 112.38 32 160 32c37.21 0 78.79 11.08 115.55 32.42C303.12 81.07 334.3 96 368 96a207.43 207.43 0 0051.44-6.45 32 32 0 0140.56 30.88V284.13a24 24 0 01-11.9 20.72C424 311.62 399.62 320 352 320c-37.21 0-78.79-11.08-115.55-32.42C208.88 270.93 177.69 256 144 256a207.43 207.43 0 00-51.44 6.45A32 32 0 0180 291.55z"/>',
-  'arrow-up': '<path d="M414 321.94L274.22 158.82a24 24 0 00-36.44 0L98 321.94c-13.34 15.57-2.28 39.62 18.22 39.62h36.3a16 16 0 0012.92-6.39L256 224.61l90.56 130.56a16 16 0 0012.92 6.39H395.8c20.5 0 31.56-24.05 18.2-39.62z"/>',
-  'arrow-down': '<path d="M98 190.06l139.78 163.12a24 24 0 0036.44 0L414 190.06c13.34-15.57 2.28-39.62-18.22-39.62h-36.3a16 16 0 00-12.92 6.39L256 287.39 165.44 156.83a16 16 0 00-12.92-6.39H116.2c-20.5 0-31.56 24.05-18.2 39.62z"/>',
-  'arrow-up-circle': '<path d="M256 48C141.13 48 48 141.13 48 256s93.13 208 208 208 208-93.13 208-208S370.87 48 256 48zm79.31 227.31a16 16 0 01-22.62 0L272 234.63V336a16 16 0 01-32 0V234.63l-40.69 40.68a16 16 0 01-22.62-22.62l68-68a16 16 0 0122.62 0l68 68a16 16 0 010 22.62z"/>',
-  'arrow-down-circle': '<path d="M256 464c114.87 0 208-93.13 208-208S370.87 48 256 48 48 141.13 48 256s93.13 208 208 208zm-79.31-227.31a16 16 0 0122.62 0L240 277.37V176a16 16 0 0132 0v101.37l40.69-40.68a16 16 0 0122.62 22.62l-68 68a16 16 0 01-22.62 0l-68-68a16 16 0 010-22.62z"/>',
-  star: '<path d="M394 480a16 16 0 01-9.39-3L256 383.76 127.39 477a16 16 0 01-24.55-18.08L153 310.35 23 221.2a16 16 0 019-29.2h160.38l48.4-148.95a16 16 0 0130.44 0l48.4 149H480a16 16 0 019.05 29.2L359 310.35l50.13 148.57A16 16 0 01394 480z"/>',
-  flash: '<path d="M194.82 496a18.36 18.36 0 01-18.1-21.53v-.11L204.83 320H96a16 16 0 01-12.44-26.06L302.73 23a18.45 18.45 0 0132.8 13.71c0 .3-.08.59-.13.89L307.19 192H416a16 16 0 0112.44 26.06L209.24 489a18.45 18.45 0 01-14.42 7z"/>',
-  pin: '<path d="M336 96a80 80 0 10-96 78.39v283.17a32.09 32.09 0 002.49 12.38l10.07 24a3.92 3.92 0 006.5 1.72l55.67-55.67a3.92 3.92 0 001.11-3.14V174.39A80.13 80.13 0 00336 96zm-80 56a56 56 0 1156-56 56.06 56.06 0 01-56 56z"/>',
-  'checkmark-circle': '<path d="M256 48C141.31 48 48 141.31 48 256s93.31 208 208 208 208-93.31 208-208S370.69 48 256 48zm108.25 138.29l-134.4 160a16 16 0 01-12 5.71h-.27a16 16 0 01-11.89-5.3l-57.6-64a16 16 0 1123.78-21.4l45.29 50.32 122.59-145.83a16 16 0 0124.5 20.5z"/>',
-  'close-circle': '<path d="M256 48C141.31 48 48 141.31 48 256s93.31 208 208 208 208-93.31 208-208S370.69 48 256 48zm75.31 260.69a16 16 0 11-22.62 22.62L256 278.63l-52.69 52.68a16 16 0 01-22.62-22.62L233.37 256l-52.68-52.69a16 16 0 0122.62-22.62L256 233.37l52.69-52.68a16 16 0 0122.62 22.62L278.63 256z"/>',
-  'alert-circle': '<path d="M256 48C141.31 48 48 141.31 48 256s93.31 208 208 208 208-93.31 208-208S370.69 48 256 48zm0 319.91a20 20 0 1120-20 20 20 0 01-20 20zm21.72-201.15l-5.74 122a16 16 0 01-32 0l-5.74-121.94v-.05a21.74 21.74 0 1143.44 0z"/>',
-  'information-circle': '<path d="M256 56C145.72 56 56 145.72 56 256s89.72 200 200 200 200-89.72 200-200S366.28 56 256 56zm0 82a26 26 0 11-26 26 26 26 0 0126-26zm48 226h-88a16 16 0 010-32h28v-88h-16a16 16 0 010-32h32a16 16 0 0116 16v104h28a16 16 0 010 32z"/>',
-  diamond: '<path d="M396.31 32H264l84.19 112.26zm-280.62 0H15.69l48.12 112.26zm28.62 0l48.12 112.26L240 32zm301 0h-83.31l-48.12 112.26zM15.69 480h131.62L99.19 367.74zm280.62 0H496.31l-48.12-112.26zM240 480l84.19-112.26L372.31 480zm-28.62 0L127.07 367.74 99.19 480zM52.19 352h407.62L288 160H224z"/>',
-  pulse: '<path d="M432 272a48.09 48.09 0 00-45.25 32h-39.22l-28.35-85.06a16 16 0 00-30.56.66l-44.51 155.76-52.33-314a16 16 0 00-31.3-1.25L99.51 304H48a16 16 0 000 32h64a16 16 0 0015.52-12.12l45.34-181.37 51.36 308.12A16 16 0 00239.1 464h.91a16 16 0 0015.37-11.6l49.8-174.28 15.64 46.94A16 16 0 00336 336h50.75A48 48 0 10432 272z"/>',
-  cash: '<path d="M424 80H88a56.06 56.06 0 00-56 56v240a56.06 56.06 0 0056 56h336a56.06 56.06 0 0056-56V136a56.06 56.06 0 00-56-56zm-89.34 197.47a16 16 0 01-20.9 9.91l-19.57-7.92v30.54a16 16 0 01-32 0v-38.15l-16-6.47V296a16 16 0 01-32 0v-33.58l-19.84-8a16 16 0 0111.88-30.09l5.86 2.37V204.08a16 16 0 0132 0v22.51l16 6.47V216a16 16 0 0132 0v25.67l20.49 8.29a16 16 0 01-9.92 30.51z"/>',
-  'trending-up': '<path d="M352 144h112v112"/><path d="M48 368l121.37-121.37a32 32 0 0145.26 0l50.74 50.74a32 32 0 0045.26 0L448 160"/>',
-  'trending-down': '<path d="M352 368h112V256"/><path d="M48 144l121.37 121.37a32 32 0 0045.26 0l50.74-50.74a32 32 0 0145.26 0L448 352"/>',
-  location: '<path d="M256 48c-79.5 0-144 61.39-144 137 0 87 96 224.87 131.25 272.49a15.77 15.77 0 0025.5 0C304 409.89 400 272.07 400 185c0-75.61-64.5-137-144-137z"/><circle cx="256" cy="192" r="48"/>',
-  'caret-up': '<path d="M414 321.94L274.22 158.82a24 24 0 00-36.44 0L98 321.94c-13.34 15.57-2.28 39.62 18.22 39.62h279.6c20.5 0 31.56-24.05 18.18-39.62z"/>',
-  'caret-down': '<path d="M98 190.06l139.78 163.12a24 24 0 0036.44 0L414 190.06c13.34-15.57 2.28-39.62-18.22-39.62H116.18c-20.5 0-31.56 24.05-18.18 39.62z"/>',
-};
+let realizedPriceRequest = null;
+let realizedPriceFetchedAt = 0;
+
+async function loadRealizedPrice() {
+  if (realizedPriceRequest && Date.now() - realizedPriceFetchedAt < 3600_000) return realizedPriceRequest;
+  realizedPriceFetchedAt = Date.now();
+  realizedPriceRequest = (async () => {
+    const res = await fetch(`${CONFIG.workerBase}/web/realized-price`);
+    if (!res.ok) throw new Error(`realized price ${res.status}`);
+    const { history } = await res.json();
+    if (!Array.isArray(history)) throw new Error('invalid realized price payload');
+    return history;
+  })().catch(() => {
+    realizedPriceRequest = null;
+    return [];
+  });
+  return realizedPriceRequest;
+}
+
+function alignChartAverage(visible, daily, values) {
+  const byDay = new Map(daily.map((p, i) => [Math.floor(p.t / ONE_DAY_MS), values[i]]));
+  return visible.map((p) => {
+    const day = Math.floor(p.t / ONE_DAY_MS);
+    if (byDay.has(day)) return byDay.get(day);
+    for (let prev = day - 1; prev > day - 40; prev--) {
+      const value = byDay.get(prev);
+      if (value != null) return value;
+    }
+    return null;
+  });
+}
+
+function alignRealizedPrice(visible, history) {
+  let i = 0;
+  let value = null;
+  return visible.map((p) => {
+    while (i < history.length && history[i].t <= p.t) value = history[i++].v;
+    return value;
+  });
+}
+
+function buildBtcPriceOverlays(params, visible, daily, history) {
+  if (params.asset !== 'BTC' || !['line', 'candle'].includes(params.chartType)) return [];
+  const weekly = (period, field) => alignChartAverage(visible, daily,
+    computeEmaValues(daily, { period, unit: 'w', field }, daily, 'bitcoin'));
+  const overlays = [];
+  if (params.showRealizedPrice && history.length) {
+    overlays.push({ ...BTC_PRICE_OVERLAYS.realized, kind: 'realized', values: alignRealizedPrice(visible, history) });
+  }
+  if (params.showCycleBottomZone) {
+    overlays.push({ ...BTC_PRICE_OVERLAYS.bottom, kind: 'bottom', values: weekly(250, 'l'), other: weekly(450, 'l') });
+  }
+  if (params.showBullMarketZone) {
+    overlays.push({ ...BTC_PRICE_OVERLAYS.bull, kind: 'bull', values: weekly(50, 'c'),
+      other: alignChartAverage(visible, daily, calculateWeeklySma(daily, 50)) });
+  }
+  return overlays.filter(({ values, other }) => values.filter((v, i) => v != null && (!other || other[i] != null)).length >= 2);
+}
+
+function btcPriceOverlayValues(overlays) {
+  return overlays.flatMap((overlay) => overlay.other ? [overlay.values, overlay.other] : [overlay.values]);
+}
+
+function btcPriceOverlaySvg(overlays, pts, priceToY) {
+  if (!overlays.length) return '';
+  const weekEnds = groupByCalendarWeek(pts.map((p) => p.t));
+  const all = pts.map((_, i) => i);
+  return overlays.map((overlay) => {
+    const first = [];
+    const second = [];
+    for (const i of overlay.other ? weekEnds : all) {
+      if (!Number.isFinite(overlay.values[i])) continue;
+      if (overlay.other && !Number.isFinite(overlay.other[i])) continue;
+      first.push({ x: pts[i].x, y: priceToY(overlay.values[i]) });
+      if (overlay.other) second.push({ x: pts[i].x, y: priceToY(overlay.other[i]) });
+    }
+    if (first.length < 2) return '';
+    if (overlay.other) {
+      const d = `${monotoneCubicPath(first)} L${monotoneCubicPath(second.reverse()).slice(1)} Z`;
+      return `<path data-price-overlay="${overlay.kind}" d="${d}" fill="${overlay.color}" fill-opacity="${BTC_ZONE_OPACITY}" fill-rule="evenodd"/>`;
+    }
+    return `<path data-price-overlay="realized" d="${monotoneCubicPath(first)}" fill="none" stroke="${overlay.color}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+  }).join('');
+}
+
+function paintPriceLegend(legendEl, emas, priceOverlays) {
+  if (!legendEl) return 0;
+  const items = [
+    ...(emas || []).map((ema) => ({ color: ema.color, label: emaLegendLabel(ema) })),
+    ...priceOverlays.map((overlay) => ({ ...overlay, label: I18N.t(overlay.label) })),
+  ];
+  const html = items.map((item) =>
+    `<span class="nb-chart__legend-item">` +
+      `<span class="nb-chart__legend-${item.other ? 'dot' : 'line'}" style="background:${item.color}"></span>` +
+      `<span class="nb-chart__legend-label">${escapeHtml(item.label)}</span>` +
+    `</span>`,
+  ).join('');
+  if (legendEl.innerHTML !== html) legendEl.innerHTML = html;
+  legendEl.classList.add('nb-chart__legend--price');
+  legendEl.hidden = !items.length;
+  return items.length ? legendEl.offsetHeight || EMA_LEGEND_RESERVED_HEIGHT : 0;
+}
 
 function chartIconMarkerSvg(marker) {
   const size = marker.size;
@@ -1931,15 +2038,12 @@ function chartIconMarkerSvg(marker) {
     return `<text x="${x.toFixed(2)}" y="${(y + size * 0.85).toFixed(2)}" text-anchor="middle"` +
       ` font-size="${size}" style="user-select:none">${escapeHtml(marker.name)}</text>`;
   }
-  const key = marker.name.replace(/-outline$/, '');
-  const paths = CHART_ICON_PATHS[marker.name] || CHART_ICON_PATHS[key];
-  if (paths) {
-    const strokeOnly = key === 'trending-up' || key === 'trending-down';
-    return `<svg x="${(x - size / 2).toFixed(2)}" y="${y.toFixed(2)}" width="${size}" height="${size}" viewBox="0 0 512 512" overflow="visible">` +
-      (strokeOnly
-        ? `<g fill="none" stroke="${marker.color}" stroke-width="40" stroke-linecap="round" stroke-linejoin="round">${paths}</g>`
-        : `<g fill="${marker.color}">${paths}</g>`) +
-      `</svg>`;
+  const { name, color } = marker;
+  const key = [name, `${name}-outline`, `${name}-sharp`].find((n) => Object.hasOwn(CHART_ICON_GLYPHS, n));
+  if (key) {
+    const glyph = CHART_ICON_GLYPHS[key];
+    return `<text x="${x.toFixed(2)}" y="${(y + size / 2).toFixed(2)}" text-anchor="middle"` +
+      ` dominant-baseline="central" font-family="Ionicons" font-size="${size}" fill="${color}">&#${glyph};</text>`;
   }
   // Fallback: small filled circle for unknown Ionicons names
   return `<circle cx="${x.toFixed(2)}" cy="${(y + size / 2).toFixed(2)}" r="${(size / 2.5).toFixed(2)}" fill="${marker.color}"/>`;
@@ -1962,8 +2066,9 @@ function buildChartGeometry(sliced, width, height, pad, opts) {
     if (p.c < minP) minP = p.c;
     if (p.c > maxP) maxP = p.c;
   }
-  for (const series of emaValues) {
-    for (const v of series.values) {
+  const overlayValues = [...emaValues.map((series) => series.values), ...(opts?.priceOverlayValues || [])];
+  for (const values of overlayValues) {
+    for (const v of values) {
       if (v != null) {
         if (v < minP) minP = v;
         if (v > maxP) maxP = v;
@@ -2118,21 +2223,14 @@ function paintPriceChart(host, tipEl, opts) {
     playEntrance = false, withSlide = false, liveDot = true,
     emaOverlays = null, horizontalLines = null, iconMarkers = null,
     ohlcPoints = null, coinId = null, legendEl = null,
-    showXAxis = false, showYAxis = false,
+    priceOverlays = [], showXAxis = false, showYAxis = false, fromDate = null,
   } = opts;
   const width = host.clientWidth || host.parentElement?.clientWidth || 360;
   const hasEma = !!(emaOverlays && emaOverlays.length);
-  const rightLabels = (horizontalLines || []).some((l) => l.labelV === 'right');
-  // Reserve bottom strip for EMA legend (app EMA_LEGEND_RESERVED_HEIGHT)
-  const basePad = pad || CHART_PAD;
-  const P = {
-    ...basePad,
-    bottom: basePad.bottom + (hasEma ? EMA_LEGEND_RESERVED_HEIGHT : 0) + (showXAxis ? AXIS_X_GUTTER : 0),
-    right: (showYAxis || rightLabels) ? AXIS_Y_GUTTER : basePad.right,
-  };
+  const P = chartPadForAxes(pad, opts, paintPriceLegend(legendEl, emaOverlays, priceOverlays));
 
   // Slice visible window; keep full series for EMA warm-up when present
-  const sliced = sliceChartPoints(points, days, currentPrice);
+  const sliced = sliceChartPoints(points, days, currentPrice, fromDate);
   if (sliced.length < 2) {
     host.innerHTML = `<div class="pc__fallback">${I18N.t('widget.chartError')}</div>`;
     if (tipEl) tipEl.classList.add('hidden');
@@ -2143,10 +2241,8 @@ function paintPriceChart(host, tipEl, opts) {
   // EMA: compute on full (or warmup) data, then map to visible slice
   const emaValues = [];
   if (hasEma) {
-    const warmup = emaWarmupDaysFor(emaOverlays, coinId);
     // fullData = points already include warmup when mountInlineChart fetched extra days
     const full = points;
-    const visibleStart = full.length - sliced.length;
     // Align ohlc to full close timestamps when available
     let ohlc = ohlcPoints;
     if ((!ohlc || !ohlc.length) && coinId && bundledChartCache[coinId]) {
@@ -2168,16 +2264,18 @@ function paintPriceChart(host, tipEl, opts) {
       // Apply live price only affects last close — EMA stays as computed
       emaValues.push({ overlay, values: visible });
     }
-    void visibleStart; // kept for parity with app slice formula
   }
 
   const geom = buildChartGeometry(sliced, width, height, P, {
     emaValues, horizontalLines: horizontalLines || [], iconMarkers: iconMarkers || [],
+    priceOverlayValues: btcPriceOverlayValues(priceOverlays),
   });
   const { pts, chartH, emaPaths, hLines, icons } = geom;
   const axisSvg = chartAxisSvg(geom, {
     showXAxis, showYAxis, rsi: false, days,
   });
+  const priceOverlaySvg = btcPriceOverlaySvg(priceOverlays, pts, (value) =>
+    P.top + chartH - ((value - geom.paddedMin) / (geom.paddedMax - geom.paddedMin || 1)) * chartH);
   const linePath = monotoneCubicPath(pts);
   const last = pts[pts.length - 1];
   const fillPath = linePath +
@@ -2258,22 +2356,6 @@ function paintPriceChart(host, tipEl, opts) {
     tipEl.classList.add('hidden');
   }
 
-  // EMA legend (app ChartBlock emaLegend)
-  if (legendEl) {
-    if (hasEma) {
-      legendEl.innerHTML = emaOverlays.map((ema) =>
-        `<span class="nb-chart__legend-item">` +
-          `<span class="nb-chart__legend-line" style="background:${ema.color}"></span>` +
-          `<span class="nb-chart__legend-label">${escapeHtml(emaLegendLabel(ema))}</span>` +
-        `</span>`
-      ).join('');
-      legendEl.hidden = false;
-    } else {
-      legendEl.innerHTML = '';
-      legendEl.hidden = true;
-    }
-  }
-
   const stageClass = 'pc__stage' + (playEntrance ? (withSlide ? ' pc__stage--slide' : '') : ' is-in');
   // Left→right reveal via clipPath (proxy for Skia Path start/end = drawProgress).
   const clipW = playEntrance ? 0 : width;
@@ -2301,6 +2383,7 @@ function paintPriceChart(host, tipEl, opts) {
           `<clipPath id="${drawClipId}"><rect data-pc-clip x="0" y="0" width="${clipW}" height="${height}"/></clipPath>` +
         `</defs>` +
         `<g clip-path="url(#${drawClipId})">` +
+          priceOverlaySvg +
           // Dots fill under the line, clipped to area + faded top→bottom
           `<g clip-path="url(#${fillClipId})" mask="url(#${fadeMaskId})">` +
             `<rect x="0" y="0" width="${width}" height="${height}" fill="url(#${dotsId})"/>` +
@@ -2500,13 +2583,13 @@ async function loadCandleSeries(params, coinId, days) {
     return fetchExchangeCandles(params.asset, workerInterval, startMs, endMs + 1);
   }
 
-  let ohlc = await getBundledOhlc(coinId);
+  let ohlc = mergeAndDedup(await getBundledOhlc(coinId), deltaOhlcForCoin(await getChartDelta(), coinId));
   // Extend with delta closes as synthetic OHLC if needed
   if (!ohlc.length) {
     const pts = await fetchCoinChart(coinId, Math.max(days, 30), endDate);
     ohlc = pts.map((p) => ({ t: p.t, o: p.c, h: p.c, l: p.c, c: p.c }));
   } else {
-    ohlc = sliceOhlc(ohlc, Math.max(days, 30), endDate);
+    ohlc = sliceOhlc(ohlc, days, endDate);
     const endMs = endDate
       ? new Date(endDate + 'T00:00:00Z').getTime()
       : Date.now();
@@ -2522,6 +2605,10 @@ async function loadCandleSeries(params, coinId, days) {
       }
       ohlc = Array.from(byDay.values()).sort((a, b) => a.t - b.t);
     }
+  }
+  if (params.fromDate) {
+    const start = Date.parse(`${params.fromDate}T00:00:00Z`);
+    ohlc = ohlc.filter((c) => c.t >= start);
   }
   return applyCandleGrouping(ohlc, params.candleInterval, days);
 }
@@ -2831,6 +2918,7 @@ function paintCandleChart(host, tipEl, opts) {
     playEntrance = false, emaOverlays = null, horizontalLines = null,
     iconMarkers = null, ohlcPoints = null, coinId = null, legendEl = null,
     closeSeries = null, // {t,c}[] for EMA warmup (daily closes)
+    priceOverlays = [],
   } = opts;
   const width = host.clientWidth || host.parentElement?.clientWidth || 360;
   if (!candles || candles.length < 2) {
@@ -2839,9 +2927,7 @@ function paintCandleChart(host, tipEl, opts) {
     return null;
   }
   const hasEma = !!(emaOverlays && emaOverlays.length);
-  const P = hasEma
-    ? { ...pad, bottom: pad.bottom + EMA_LEGEND_RESERVED_HEIGHT }
-    : pad;
+  const P = chartPadForAxes(pad, opts, paintPriceLegend(legendEl, emaOverlays, priceOverlays));
   const chartW = Math.max(1, width - P.left - P.right);
   const chartH = Math.max(1, height - P.top - P.bottom);
 
@@ -2850,10 +2936,16 @@ function paintCandleChart(host, tipEl, opts) {
     if (c.l < minP) minP = c.l;
     if (c.h > maxP) maxP = c.h;
   }
+  for (const values of btcPriceOverlayValues(priceOverlays)) {
+    for (const value of values) {
+      if (!Number.isFinite(value)) continue;
+      minP = Math.min(minP, value);
+      maxP = Math.max(maxP, value);
+    }
+  }
 
   // EMA on close series (prefer daily closes for accuracy)
   const emaPaths = [];
-  const emaValuesForLegend = emaOverlays || [];
   if (hasEma) {
     const full = closeSeries && closeSeries.length
       ? closeSeries
@@ -2864,12 +2956,11 @@ function paintCandleChart(host, tipEl, opts) {
     }
     for (const overlay of emaOverlays) {
       const all = computeEmaValues(full, overlay, ohlc, coinId);
-      const byTs = new Map();
-      for (let i = 0; i < full.length; i++) byTs.set(full[i].t, all[i]);
+      const aligned = alignChartAverage(candles, full, all);
       const pts = [];
-      const weeklySmooth = overlay.unit === 'w';
+      const weeklySmooth = overlay.unit === 'w' && getWeekKey(candles[0].t) !== getWeekKey(candles.at(-1).t);
       for (let i = 0; i < candles.length; i++) {
-        const v = byTs.get(candles[i].t);
+        const v = aligned[i];
         if (v == null) continue;
         if (v < minP) minP = v;
         if (v > maxP) maxP = v;
@@ -2953,31 +3044,16 @@ function paintCandleChart(host, tipEl, opts) {
   let iconsSvg = '';
   for (const ic of icons) iconsSvg += chartIconMarkerSvg(ic);
 
-  if (legendEl) {
-    if (hasEma) {
-      legendEl.innerHTML = emaValuesForLegend.map((ema) =>
-        `<span class="nb-chart__legend-item">` +
-          `<span class="nb-chart__legend-line" style="background:${ema.color}"></span>` +
-          `<span class="nb-chart__legend-label">${escapeHtml(emaLegendLabel(ema))}</span>` +
-        `</span>`
-      ).join('');
-      legendEl.hidden = false;
-    } else {
-      legendEl.innerHTML = '';
-      legendEl.hidden = true;
-    }
-  }
-
   const dark = isDark();
   const tip = placeTooltip(tipEl, scrub, width, scrub && scrub.color ? scrub.color : accent, P, chartH, dark);
-  const inner = renderHLinesSvg(hLines) + emaSvg + candlesSvg + iconsSvg;
-  paintStageShell(host, width, height, uid, playEntrance, false, inner, tip.scrubSvg, tip.scrubDefs);
-
-  // Geometry for scrub: use close points
-  return {
+  const geom = {
     pts: metrics.map((m) => ({ x: m.x, y: m.closeY, c: m.c, t: m.t, o: m.o, h: m.h, l: m.l, isBullish: m.isBullish })),
-    chartW, chartH, P, width, height, kind: 'candle',
+    chartW, chartH, P, width, height, paddedMin, paddedMax, kind: 'candle',
   };
+  const inner = chartAxisSvg(geom, opts) + btcPriceOverlaySvg(priceOverlays, metrics, priceToY) +
+    renderHLinesSvg(hLines) + emaSvg + candlesSvg + iconsSvg;
+  paintStageShell(host, width, height, uid, playEntrance, false, inner, tip.scrubSvg, tip.scrubDefs);
+  return geom;
 }
 
 // ── RSI paint ─────────────────────────────────────────────────────────
@@ -2994,7 +3070,7 @@ function paintRsiChart(host, tipEl, opts) {
     if (tipEl) tipEl.classList.add('hidden');
     return null;
   }
-  const P = pad;
+  const P = chartPadForAxes(pad, opts);
   const chartW = Math.max(1, width - P.left - P.right);
   const chartH = Math.max(1, height - P.top - P.bottom);
   const rsiToY = (v) => P.top + chartH - (Math.max(0, Math.min(100, v)) / 100) * chartH;
@@ -3043,12 +3119,13 @@ function paintRsiChart(host, tipEl, opts) {
     width, accent, P, chartH, dark,
   );
 
-  const inner = zones + renderHLinesSvg(hLines) +
+  const geom = { pts, chartW, chartH, P, width, height, paddedMin: 0, paddedMax: 100, kind: 'rsi' };
+  const inner = zones + chartAxisSvg(geom, { ...opts, rsi: true }) + renderHLinesSvg(hLines) +
     `<path d="${linePath}" fill="none" stroke="${accent}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>` +
     `<circle cx="${last.x.toFixed(2)}" cy="${last.y.toFixed(2)}" r="3" fill="${accent}"/>` +
     iconsSvg;
   paintStageShell(host, width, height, uid, playEntrance, false, inner, tip.scrubSvg, tip.scrubDefs);
-  return { pts, chartW, chartH, P, width, height, kind: 'rsi' };
+  return geom;
 }
 
 // ── F&G price paint (colored segments by F&G level) ───────────────────
@@ -3059,6 +3136,7 @@ function paintFngChart(host, tipEl, opts) {
     days, currentPrice, height, pad = CHART_PAD_INLINE,
     scrub = null, uid = 'fng', playEntrance = false,
     fngHistory = [], fngLevels = DEFAULT_FNG_LEVELS,
+    horizontalLines = null, iconMarkers = null, liveDot = true,
   } = opts;
   const width = host.clientWidth || host.parentElement?.clientWidth || 360;
   const sliced = sliceChartPoints(points, days, currentPrice);
@@ -3067,7 +3145,7 @@ function paintFngChart(host, tipEl, opts) {
     if (tipEl) tipEl.classList.add('hidden');
     return null;
   }
-  const P = pad;
+  const P = chartPadForAxes(pad, opts);
   const chartW = Math.max(1, width - P.left - P.right);
   const chartH = Math.max(1, height - P.top - P.bottom);
   let minP = Infinity, maxP = -Infinity;
@@ -3075,13 +3153,18 @@ function paintFngChart(host, tipEl, opts) {
     if (p.c < minP) minP = p.c;
     if (p.c > maxP) maxP = p.c;
   }
+  for (const line of horizontalLines || []) {
+    minP = Math.min(minP, line.value);
+    maxP = Math.max(maxP, line.value);
+  }
   const yPad = (maxP - minP || 1) * PRICE_PADDING_RATIO;
   const paddedMin = minP - yPad;
   const paddedMax = maxP + yPad;
   const range = paddedMax - paddedMin || 1;
+  const priceToY = (value) => P.top + chartH - ((value - paddedMin) / range) * chartH;
   const pts = sliced.map((p, i) => ({
     x: P.left + (i / (sliced.length - 1)) * chartW,
-    y: P.top + chartH - ((p.c - paddedMin) / range) * chartH,
+    y: priceToY(p.c),
     c: p.c, t: p.t,
   }));
 
@@ -3135,11 +3218,15 @@ function paintFngChart(host, tipEl, opts) {
     scrub ? { ...scrub, html: tipHtml } : null,
     width, lastColor, P, chartH, dark,
   );
-  const inner = segSvg +
-    `<circle cx="${last.x.toFixed(2)}" cy="${last.y.toFixed(2)}" r="3.5" fill="${lastColor}"/>` +
-    `<circle cx="${last.x.toFixed(2)}" cy="${last.y.toFixed(2)}" r="2" fill="${dark ? '#000' : '#fff'}"/>`;
+  const geom = { pts, chartW, chartH, P, width, height, paddedMin, paddedMax, kind: 'fng' };
+  const hLines = buildHLineSegments(horizontalLines, sliced.map((p) => p.t), priceToY, P, chartW);
+  const icons = buildIconMarkers(iconMarkers, sliced, (i) => pts[i].y, P, chartW);
+  const inner = chartAxisSvg(geom, opts) + segSvg +
+    `<circle cx="${last.x.toFixed(2)}" cy="${last.y.toFixed(2)}" r="${liveDot ? 3.5 : 3}" fill="${lastColor}"/>` +
+    (liveDot ? `<circle cx="${last.x.toFixed(2)}" cy="${last.y.toFixed(2)}" r="2" fill="${dark ? '#000' : '#fff'}"/>` : '') +
+    renderHLinesSvg(hLines) + icons.map(chartIconMarkerSvg).join('');
   paintStageShell(host, width, height, uid, playEntrance, false, inner, tip.scrubSvg, tip.scrubDefs);
-  return { pts, chartW, chartH, P, width, height, kind: 'fng' };
+  return geom;
 }
 
 // ── Cycle comparison paint ────────────────────────────────────────────
@@ -3153,7 +3240,7 @@ function buildCycleLinesFromRanges(priceData, cycleRanges) {
       ? new Date(range.endDate + 'T00:00:00Z').getTime()
       : Date.now();
     const rangePoints = priceData.filter((p) => p.t >= startTs && p.t <= endTs);
-    if (!rangePoints.length) return null;
+    if (rangePoints.length < 2) return null;
     const startPrice = rangePoints[0].c;
     if (!startPrice) return null;
     return {
@@ -3797,7 +3884,7 @@ function parseEmaOverlays(emaStr) {
     if (!colorName) colorName = periodDefault[period] || 'blue';
     const color = EMA_COLORS[colorName];
     if (!color || period <= 0) continue;
-    const field = fieldRaw && fieldRaw !== 'c' ? fieldRaw : ((period === 250 || period === 450) ? 'l' : undefined);
+    const field = fieldRaw || ((period === 250 || period === 450) ? 'l' : undefined);
     overlays.push({ period, unit, colorName, color, ...(field ? { field } : {}) });
   }
   return overlays.length ? overlays : undefined;
@@ -3924,6 +4011,12 @@ function parseChartFromKV(asset, kv) {
   } else if (axesTok) {
     out.showXAxis = axesTok.includes('x');
     out.showYAxis = axesTok.includes('y');
+  }
+  if (asset === 'BTC' && (chartType === 'line' || chartType === 'candle')) {
+    const overlays = (kv.overlays || '').split(',');
+    out.showRealizedPrice = overlays.includes('realized');
+    out.showCycleBottomZone = overlays.includes('bottom');
+    out.showBullMarketZone = overlays.includes('bull');
   }
   return out;
 }
@@ -4190,6 +4283,9 @@ function paintInlineChart(el, opts) {
     uid: st.uid,
     playEntrance,
     legendEl: legend,
+    days: st.days,
+    showXAxis: st.showXAxis,
+    showYAxis: st.showYAxis,
   };
 
   if (type === 'candle') {
@@ -4204,6 +4300,7 @@ function paintInlineChart(el, opts) {
       ohlcPoints: st.ohlcPoints,
       coinId: st.coinId,
       closeSeries: st.points,
+      priceOverlays: st.priceOverlays,
     });
   } else if (type === 'rsi') {
     st.geom = paintRsiChart(canvas, tip, {
@@ -4222,6 +4319,9 @@ function paintInlineChart(el, opts) {
       pad: CHART_PAD_INLINE,
       fngHistory: st.fngHistory || [],
       fngLevels: st.fngLevels || DEFAULT_FNG_LEVELS,
+      horizontalLines: st.horizontalLines,
+      iconMarkers: st.iconMarkers,
+      liveDot: st.live,
     });
   } else if (type === 'cycle') {
     st.geom = paintCycleChart(canvas, tip, {
@@ -4256,8 +4356,10 @@ function paintInlineChart(el, opts) {
       ohlcPoints: st.ohlcPoints,
       coinId: st.coinId,
       legendEl: legend,
-      showXAxis: st.showXAxis,
-      showYAxis: st.showYAxis,
+      priceOverlays: st.priceOverlays,
+      showXAxis: common.showXAxis,
+      showYAxis: common.showYAxis,
+      fromDate: st.fromDate,
     });
   }
 }
@@ -4379,13 +4481,20 @@ async function mountInlineChart(el) {
     return;
   }
 
+  const endDate = params.date !== 'now' ? params.date : null;
+  const lastClosedCycle = type === 'cycle' && params.cycleRanges.every((range) => range.endDate)
+    ? params.cycleRanges.map((range) => range.endDate).sort().at(-1)
+    : null;
+  const cycleEnd = [endDate, lastClosedCycle].filter(Boolean).sort()[0] || null;
   const days = type === 'cycle'
     ? (() => {
         const ranges = params.cycleRanges || [];
         let earliest = Date.now(), latest = 0;
+        const cap = cycleEnd ? Date.parse(`${cycleEnd}T00:00:00Z`) : Date.now();
         for (const r of ranges) {
           const s = new Date(r.startDate + 'T00:00:00Z').getTime();
-          const e = r.endDate ? new Date(r.endDate + 'T00:00:00Z').getTime() : Date.now();
+          const e = r.endDate ? Math.min(Date.parse(`${r.endDate}T00:00:00Z`), cap) : cap;
+          if (s >= e) continue;
           if (s < earliest) earliest = s;
           if (e > latest) latest = e;
         }
@@ -4393,7 +4502,6 @@ async function mountInlineChart(el) {
       })()
     : daysForChartParams(params);
 
-  const endDate = params.date !== 'now' ? params.date : null;
   const live = params.date === 'now';
   const height = chartHeightFor(params);
   const accent = coinId ? coinAccent(coinId) : '#F15B24';
@@ -4403,6 +4511,7 @@ async function mountInlineChart(el) {
   const uid = 'nb-' + (el.dataset.uid || Math.random().toString(36).slice(2, 8));
 
   try {
+    const realizedHistory = params.showRealizedPrice ? loadRealizedPrice() : [];
     if (coinId) await loadBundledChart(coinId);
 
     let points = null;
@@ -4432,8 +4541,8 @@ async function mountInlineChart(el) {
         if (m && m.price != null) {
           currentPrice = m.price;
           // Patch last candle close with live price
-          candles = candles.map((c, i) =>
-            i === candles.length - 1 ? { ...c, c: currentPrice } : c);
+          candles = candles.map((c, i) => i === candles.length - 1
+            ? { ...c, c: currentPrice, h: Math.max(c.h, currentPrice), l: Math.min(c.l, currentPrice) } : c);
         }
       }
       if (candles.length >= 2) {
@@ -4455,7 +4564,7 @@ async function mountInlineChart(el) {
         : calculateRSI(points, rsiCfg.period);
       // Slice to visible window
       const ref = allRsi.length ? allRsi[allRsi.length - 1].t : Date.now();
-      const cutoff = ref - days * ONE_DAY_MS;
+      const cutoff = params.fromDate ? Date.parse(`${params.fromDate}T00:00:00Z`) : ref - days * ONE_DAY_MS;
       rsiPoints = allRsi.filter((p) => p.t >= cutoff);
       if (rsiPoints.length < 2) rsiPoints = allRsi.slice(-Math.min(allRsi.length, 30));
       // Percent = underlying price change over visible window (app ChartBlock)
@@ -4475,6 +4584,7 @@ async function mountInlineChart(el) {
         if (m && m.price != null) currentPrice = m.price;
         else if (points.length) currentPrice = points[points.length - 1].c;
       }
+      if (params.fromDate) points = points.filter((p) => p.t >= Date.parse(`${params.fromDate}T00:00:00Z`));
       const sliced = sliceChartPoints(points, days, currentPrice);
       if (sliced.length >= 2) {
         percentChange = ((sliced[sliced.length - 1].c - sliced[0].c) / sliced[0].c) * 100;
@@ -4484,15 +4594,17 @@ async function mountInlineChart(el) {
       }
     } else if (type === 'cycle') {
       // Need full span covering all ranges
-      points = await fetchCoinChart(coinId, Math.max(days, 30), null);
+      points = await fetchCoinChart(coinId, Math.max(days, 30), cycleEnd);
       if (!el.isConnected) return;
       cycleLines = buildCycleLinesFromRanges(points, params.cycleRanges);
       if (!cycleLines.length) throw new Error('empty cycle');
-      if (cycleLines[0].points.length >= 2) {
-        const pts = cycleLines[0].points;
+      const liveRange = params.cycleRanges.find((range) => !range.endDate);
+      const activeLine = cycleLines.find((line) => line.label === liveRange?.startDate) || cycleLines.at(-1);
+      if (activeLine.points.length >= 2) {
+        const pts = activeLine.points;
         percentChange = pts[pts.length - 1].percent;
       }
-      sinceDateStr = params.cycleRanges[0].startDate;
+      sinceDateStr = activeLine.label;
     } else {
       // line
       const warmup = emaWarmupDaysFor(emaOverlays, coinId);
@@ -4505,7 +4617,7 @@ async function mountInlineChart(el) {
         else if (points.length) currentPrice = points[points.length - 1].c;
       }
       ohlcPoints = (bundledChartCache[coinId] && bundledChartCache[coinId].ohlc) || null;
-      const sliced = sliceChartPoints(points, days, currentPrice);
+      const sliced = sliceChartPoints(points, days, currentPrice, params.fromDate);
       if (sliced.length >= 2) {
         percentChange = ((sliced[sliced.length - 1].c - sliced[0].c) / sliced[0].c) * 100;
       }
@@ -4514,13 +4626,23 @@ async function mountInlineChart(el) {
       }
     }
 
+    let priceOverlays = [];
+    if (params.showRealizedPrice || params.showCycleBottomZone || params.showBullMarketZone) {
+      const cutoff = endDate ? Date.parse(`${endDate}T00:00:00Z`) : Infinity;
+      const ohlc = mergeAndDedup(ohlcPoints, deltaOhlcForCoin(chartDeltaCache?.data, coinId));
+      const daily = patchOhlcCloses(ohlc, points);
+      const withOHLC = mergeAndDedup(points, daily).filter((p) => p.t <= cutoff);
+      const visible = candles || sliceChartPoints(points, days, currentPrice, params.fromDate);
+      priceOverlays = buildBtcPriceOverlays(params, visible, withOHLC, await realizedHistory);
+    }
     if (!el.isConnected) return;
 
     el._nbState = {
       chartType: type,
       points, candles, rsiPoints, fngHistory, cycleLines,
       days, currentPrice, accent, height, live, coinId, uid,
-      emaOverlays, horizontalLines, iconMarkers, ohlcPoints,
+      emaOverlays, horizontalLines, iconMarkers, ohlcPoints, priceOverlays,
+      fromDate: params.fromDate,
       fngLevels: params.fngLevels || DEFAULT_FNG_LEVELS,
       showXAxis: !!params.showXAxis,
       showYAxis: !!params.showYAxis,
