@@ -2118,9 +2118,9 @@ body.modal-open {
   display: flex;
   flex-direction: column;
 }
-.nb-chart.nb-chart--half:not(.nb-chart--rsi) { aspect-ratio: 171 / 150; }
-.nb-chart.nb-chart--rsi:not(.nb-chart--half) { aspect-ratio: 350 / 100; }
-.nb-chart.nb-chart--rsi.nb-chart--half { aspect-ratio: 171 / 75; }
+.nb-chart--half:not(.nb-chart--rsi, .nb-chart--with-head) { aspect-ratio: 171 / 150; }
+.nb-chart--rsi:not(.nb-chart--half, .nb-chart--with-head) { aspect-ratio: 350 / 100; }
+.nb-chart--rsi.nb-chart--half:not(.nb-chart--with-head) { aspect-ratio: 171 / 75; }
 /* With header, the card hugs head + plot; the plot keeps the app ratio. */
 .nb-chart.nb-chart--with-head {
   aspect-ratio: auto;
