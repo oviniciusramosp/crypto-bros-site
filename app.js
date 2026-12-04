@@ -1121,8 +1121,12 @@ const EMA_WARMUP_MULTIPLIER = 4;
 const MAX_CHART_DAYS = 6000;
 const HLINE_STROKE_WIDTH = 1;
 const HLINE_DEFAULT_OPACITY = 0.6;
-const HLINE_DASH = [6, 4];
-const HLINE_DOT = [2, 3];
+// Keep this SVG pattern in sync with the Dashboard's horizontalLineDash.
+function horizontalLineDash(style, width) {
+  if (style === 'dashed') return `${Math.max(6, width * 1.75)} ${width + Math.max(3, width * 0.5)}`;
+  if (style === 'dotted') return `0 ${width + Math.max(3, width * 0.6)}`;
+  return undefined;
+}
 const HLINE_LABEL_FONT_SIZE = 9;
 const HLINE_LABEL_DEFAULT_DISTANCE = 6;
 const ICON_MARKER_IONICON_SIZE = 14;
@@ -2131,49 +2135,10 @@ function buildChartGeometry(sliced, width, height, pad, opts) {
     }
   }
 
-  // Horizontal line segments
-  const hLines = [];
-  if (horizontalLines.length && sliced.length >= 2) {
-    const firstTs = sliced[0].t;
-    const lastTs = sliced[sliced.length - 1].t;
-    const tsSpan = lastTs - firstTs || 1;
-    for (const hline of horizontalLines) {
-      const fromTs = hline.fromDate ? new Date(hline.fromDate + 'T00:00:00Z').getTime() : firstTs;
-      const toTs = hline.toDate ? new Date(hline.toDate + 'T00:00:00Z').getTime() : lastTs;
-      if (fromTs > lastTs) continue;
-      if (hline.toDate && toTs < firstTs) continue;
-      const y = P.top + chartH - ((hline.value - paddedMin) / range) * chartH;
-      const xStart = Math.max(P.left, P.left + ((fromTs - firstTs) / tsSpan) * chartW);
-      const xEnd = hline.toDate
-        ? Math.min(P.left + chartW, P.left + ((toTs - firstTs) / tsSpan) * chartW)
-        : P.left + chartW;
-      const labelV = hline.labelV || 'above';
-      const labelH = hline.labelH || 'right';
-      const labelDist = hline.labelDistance != null ? hline.labelDistance : HLINE_LABEL_DEFAULT_DISTANCE;
-      let labelX;
-      let labelY;
-      if (labelV === 'right') {
-        labelX = xEnd + labelDist;
-        labelY = y;
-      } else if (labelV === 'left') {
-        labelX = xStart - labelDist;
-        labelY = y;
-      } else {
-        labelX = labelH === 'left' ? xStart : xEnd;
-        labelY = labelV === 'below' ? y + labelDist + HLINE_LABEL_FONT_SIZE : y - labelDist;
-      }
-      hLines.push({
-        xStart, xEnd, y,
-        color: hline.color,
-        opacity: hline.opacity,
-        strokeWidth: hline.strokeWidth || HLINE_STROKE_WIDTH,
-        style: hline.style || 'solid',
-        label: hline.label,
-        labelX, labelY,
-        labelH, labelV,
-      });
-    }
-  }
+  const hLines = buildHLineSegments(
+    horizontalLines, sliced.map((p) => p.t),
+    (value) => P.top + chartH - ((value - paddedMin) / range) * chartH, P, chartW,
+  );
 
   // Icon markers at closest data points
   const icons = [];
@@ -2300,31 +2265,7 @@ function paintPriceChart(host, tipEl, opts) {
   const crossId = `${uid}-cross`;
   const drawClipId = `${uid}-draw`;
 
-  // Horizontal lines SVG
-  let hLinesSvg = '';
-  for (let i = 0; i < hLines.length; i++) {
-    const h = hLines[i];
-    const dash = h.style === 'dashed' ? HLINE_DASH.join(' ')
-      : h.style === 'dotted' ? HLINE_DOT.join(' ') : '';
-    hLinesSvg +=
-      `<line x1="${h.xStart.toFixed(2)}" y1="${h.y.toFixed(2)}" x2="${h.xEnd.toFixed(2)}" y2="${h.y.toFixed(2)}"` +
-      ` stroke="${h.color}" stroke-width="${h.strokeWidth}" stroke-opacity="${h.opacity}"` +
-      (dash ? ` stroke-dasharray="${dash}"` : '') +
-      ` stroke-linecap="round"/>`;
-    if (h.label) {
-      const anchor = h.labelV === 'right' ? 'start'
-        : h.labelV === 'left' ? 'end'
-        : (h.labelH === 'left' ? 'start' : 'end');
-      const baseline = (h.labelV === 'left' || h.labelV === 'right') ? 'middle'
-        : (h.labelV === 'below' ? 'hanging' : 'auto');
-      hLinesSvg +=
-        `<text x="${h.labelX.toFixed(2)}" y="${h.labelY.toFixed(2)}"` +
-        ` fill="${h.color}" fill-opacity="${Math.min(1, h.opacity + 0.2)}"` +
-        ` font-size="${HLINE_LABEL_FONT_SIZE}" font-family="Inter, system-ui, sans-serif"` +
-        ` text-anchor="${anchor}" dominant-baseline="${baseline}">` +
-        `${escapeHtml(h.label)}</text>`;
-    }
-  }
+  const hLinesSvg = renderHLinesSvg(hLines);
 
   // EMA paths SVG
   let emaSvg = '';
@@ -2768,32 +2709,32 @@ function hlineLabelLayout(xStart, xEnd, y, labelV, labelH, dist) {
   if (labelV === 'right') return { x: xEnd + dist, y, anchor: 'start', baseline: 'middle' };
   if (labelV === 'left') return { x: xStart - dist, y, anchor: 'end', baseline: 'middle' };
   return {
-    x: labelH === 'left' ? xStart : xEnd,
-    y: labelV === 'below' ? y + dist + HLINE_LABEL_FONT_SIZE : y - dist,
-    anchor: labelH === 'left' ? 'start' : 'end',
-    baseline: labelV === 'below' ? 'hanging' : 'auto',
+    x: labelH === 'center' ? (xStart + xEnd) / 2 : labelH === 'left' ? xStart : xEnd,
+    y: labelV === 'below' ? y + dist + HLINE_LABEL_FONT_SIZE : y - dist - 2,
+    anchor: labelH === 'center' ? 'middle' : labelH === 'left' ? 'start' : 'end',
+    baseline: 'auto',
   };
 }
 
 function renderHLinesSvg(hLines) {
   let svg = '';
   for (const h of hLines) {
-    const dash = h.style === 'dashed' ? HLINE_DASH.join(' ')
-      : h.style === 'dotted' ? HLINE_DOT.join(' ') : '';
+    const dash = horizontalLineDash(h.style, h.strokeWidth);
     svg +=
-      `<line x1="${h.xStart.toFixed(2)}" y1="${h.y.toFixed(2)}" x2="${h.xEnd.toFixed(2)}" y2="${h.y.toFixed(2)}"` +
+      `<g data-overlay="hline"><line x1="${h.xStart.toFixed(2)}" y1="${h.y.toFixed(2)}" x2="${h.xEnd.toFixed(2)}" y2="${h.y.toFixed(2)}"` +
       ` stroke="${h.color}" stroke-width="${h.strokeWidth}" stroke-opacity="${h.opacity}"` +
       (dash ? ` stroke-dasharray="${dash}"` : '') +
       ` stroke-linecap="round"/>`;
     if (h.label) {
-      const layout = hlineLabelLayout(h.xStart, h.xEnd, h.y, h.labelV, h.labelH, 0);
+      const layout = h.labelLayout;
       svg +=
-        `<text x="${h.labelX.toFixed(2)}" y="${h.labelY.toFixed(2)}"` +
-        ` fill="${h.color}" fill-opacity="${Math.min(1, h.opacity + 0.2)}"` +
-        ` font-size="${HLINE_LABEL_FONT_SIZE}" font-family="Inter, system-ui, sans-serif"` +
+        `<text x="${layout.x.toFixed(2)}" y="${layout.y.toFixed(2)}"` +
+        ` fill="${h.color}" paint-order="stroke" stroke="rgba(0,0,0,0.35)" stroke-width="2"` +
+        ` font-size="${HLINE_LABEL_FONT_SIZE}" font-weight="500" font-family="Inter, system-ui, sans-serif"` +
         ` text-anchor="${layout.anchor}" dominant-baseline="${layout.baseline}">` +
         `${escapeHtml(h.label)}</text>`;
     }
+    svg += '</g>';
   }
   return svg;
 }
@@ -2816,17 +2757,16 @@ function buildHLineSegments(horizontalLines, chartDataTs, priceToY, P, chartW) {
       : P.left + chartW;
     const labelV = hline.labelV || 'above';
     const labelH = hline.labelH || 'right';
-    const labelDist = hline.labelDistance != null ? hline.labelDistance : HLINE_LABEL_DEFAULT_DISTANCE;
-    const laid = hlineLabelLayout(xStart, xEnd, y, labelV, labelH, labelDist);
+    const strokeWidth = hline.strokeWidth || HLINE_STROKE_WIDTH;
+    const gap = hline.labelDistance ?? HLINE_LABEL_DEFAULT_DISTANCE;
+    const labelDist = gap + Math.max(0, (strokeWidth - 1) / 2);
     hLines.push({
       xStart, xEnd, y,
       color: hline.color, opacity: hline.opacity,
-      strokeWidth: hline.strokeWidth || HLINE_STROKE_WIDTH,
+      strokeWidth,
       style: hline.style || 'solid',
       label: hline.label,
-      labelX: laid.x,
-      labelY: laid.y,
-      labelH, labelV,
+      labelLayout: hlineLabelLayout(xStart, xEnd, y, labelV, labelH, labelDist),
     });
   }
   return hLines;
@@ -3919,11 +3859,11 @@ function parseHorizontalLines(lineStr) {
     const style = styleRaw === 'dashed' ? 'dashed' : styleRaw === 'dotted' ? 'dotted' : 'solid';
     const label = fields[6] || undefined;
     const strokeW = fields[7] ? parseFloat(fields[7]) : undefined;
-    const strokeWidth = strokeW && !isNaN(strokeW) && strokeW > 0 ? strokeW : undefined;
+    const strokeWidth = Number.isFinite(strokeW) && strokeW > 0 ? strokeW : undefined;
     const labelVRaw = (fields[8] || '').toLowerCase();
     const labelV = ['above', 'below', 'left', 'right'].includes(labelVRaw) ? labelVRaw : undefined;
     const labelHRaw = (fields[9] || '').toLowerCase();
-    const labelH = labelHRaw === 'left' || labelHRaw === 'right' ? labelHRaw : undefined;
+    const labelH = ['left', 'center', 'right'].includes(labelHRaw) ? labelHRaw : undefined;
     const labelDist = fields[10] ? parseFloat(fields[10]) : undefined;
     const labelDistance = labelDist !== undefined && !isNaN(labelDist) && labelDist >= 0 ? labelDist : undefined;
     lines.push({
