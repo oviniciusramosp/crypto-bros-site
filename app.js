@@ -925,7 +925,7 @@ const MARQUEE_ID_SET = new Set(COINS.map((c) => c.id));
 /** Ticker → CoinGecko id (app SYMBOL_TO_COINGECKO). Includes GOLD/SILVER used in posts. */
 const SYMBOL_TO_COINGECKO = Object.assign(
   Object.fromEntries(MARKET_COINS.map((c) => [c.sym, c.id])),
-  { GOLD: 'pax-gold', SILVER: 'kinesis-silver' },
+  { GOLD: 'pax-gold', SILVER: 'kinesis-silver', APT: 'aptos' },
 );
 const COINGECKO_TO_SYMBOL = Object.fromEntries(
   Object.entries(SYMBOL_TO_COINGECKO).map(([sym, id]) => [id, sym]),
@@ -940,7 +940,7 @@ const COIN_COLORS = {
   stellar: '#14B6E7', 'hedera-hashgraph': '#3EC878', 'crypto-com-chain': '#5C7CFA',
   'shiba-inu': '#FFA409', zcash: '#F4B728', aave: '#B6509E', uniswap: '#FF007A',
   'curve-dao-token': '#3B82F6',
-  'pax-gold': '#EAB308', 'kinesis-silver': '#C0C0C0',
+  'pax-gold': '#D4AF37', 'kinesis-silver': '#C0C0C0', aptos: '#2DD8A3',
 };
 /** SegmentedControl colorVariant → selected pill colors (getNotionSelectedColors-ish). */
 const COIN_SEG_COLORS = {
@@ -994,6 +994,10 @@ const WICK_WIDTH = 1.5;
 const MIN_BODY_HEIGHT = 1.5;
 const BULLISH_COLOR = '#22C55E';
 const BEARISH_COLOR = '#EF4444';
+
+function candleColor(coinId, bullish) {
+  return bullish ? COIN_COLORS[coinId] || BULLISH_COLOR : BEARISH_COLOR;
+}
 // RSI (app rsiConstants)
 const RSI_PERIOD = 14;
 const RSI_OVERBOUGHT = 70;
@@ -2580,7 +2584,8 @@ async function loadCandleSeries(params, coinId, days) {
       ? new Date(params.fromDate + 'T00:00:00Z').getTime()
       : endMs - days * ONE_DAY_MS;
     const workerInterval = isSubDaily ? interval : '1d';
-    return fetchExchangeCandles(params.asset, workerInterval, startMs, endMs + 1);
+    const candles = await fetchExchangeCandles(params.asset, workerInterval, startMs, endMs + 1);
+    return isSubDaily ? candles : applyCandleGrouping(candles, params.candleInterval, days);
   }
 
   let ohlc = mergeAndDedup(await getBundledOhlc(coinId), deltaOhlcForCoin(await getChartDelta(), coinId));
@@ -3011,7 +3016,7 @@ function paintCandleChart(host, tipEl, opts) {
 
   let candlesSvg = '';
   for (const m of metrics) {
-    const color = m.isBullish ? BULLISH_COLOR : BEARISH_COLOR;
+    const color = candleColor(coinId, m.isBullish);
     candlesSvg +=
       `<line x1="${m.x.toFixed(2)}" y1="${m.wickTop.toFixed(2)}" x2="${m.x.toFixed(2)}" y2="${m.wickBottom.toFixed(2)}"` +
       ` stroke="${color}" stroke-width="${WICK_WIDTH}" stroke-linecap="round"/>` +
@@ -3534,12 +3539,13 @@ function formatChartSinceDate(dateStr) {
 }
 
 function resolvePrimaryLabel(params, days) {
-  if (params.chartType === 'candle') {
-    if (params.candleInterval) return String(params.candleInterval).toUpperCase();
-    // auto label
-    if (days <= 31) return '1D';
-    if (days <= 90) return '1W';
-    return '1M';
+  if (params.chartType === 'candle' && params.candleInterval) {
+    return String(params.candleInterval).toUpperCase();
+  }
+  if (params.chartType === 'fng') return 'F&G';
+  if (params.chartType === 'rsi') {
+    const cfg = params.rsiConfig || { period: RSI_PERIOD, unit: days > 90 ? 'w' : 'd' };
+    return `RSI ${cfg.period}${cfg.unit}`;
   }
   if (params.chartType === 'cycle' && params.cycleRanges && params.cycleRanges[0]) {
     const r = params.cycleRanges[0];
@@ -3556,16 +3562,14 @@ function resolvePrimaryLabel(params, days) {
   return `${days}D`;
 }
 
-function buildChartHeadHtml(params, days, percentChange, sinceDateStr) {
+function buildChartHeadHtml(params, days, percentChange, sinceDateStr, rsiValue) {
   const asset = escapeHtml(params.asset || '');
   const primary = escapeHtml(resolvePrimaryLabel(params, days));
-  let mid = '';
-  if (params.chartType === 'rsi') {
-    const cfg = params.rsiConfig || { period: RSI_PERIOD, unit: days > 90 ? 'w' : 'd' };
-    mid = ` <span class="nb-chart__sep">•</span> RSI ${cfg.period}${cfg.unit.toUpperCase()}`;
-  }
   let pctHtml = '';
-  if (percentChange != null && isFinite(percentChange)) {
+  if (params.chartType === 'rsi' && Number.isFinite(rsiValue)) {
+    const variant = rsiValue >= RSI_OVERBOUGHT ? 'down' : rsiValue <= RSI_OVERSOLD ? 'up' : 'neutral';
+    pctHtml = `<div class="nb-chart__pct ${variant}">${rsiValue.toFixed(1)}</div>`;
+  } else if (percentChange != null && isFinite(percentChange)) {
     const up = percentChange >= 0;
     pctHtml = `<div class="nb-chart__pct ${up ? 'up' : 'down'}">${up ? '+' : ''}${percentChange.toFixed(2)}%</div>`;
   }
@@ -3574,7 +3578,7 @@ function buildChartHeadHtml(params, days, percentChange, sinceDateStr) {
     ? `<div class="nb-chart__since">${escapeHtml(I18N.t('chart.since').replace('{date}', since))}</div>`
     : '';
   return `<div class="nb-chart__head">` +
-    `<div class="nb-chart__title">${asset} <span class="nb-chart__sep">•</span> ${primary}${mid}</div>` +
+    `<div class="nb-chart__title">${asset} <span class="nb-chart__sep">•</span> ${primary}</div>` +
     pctHtml + sinceHtml +
   `</div>`;
 }
@@ -4390,7 +4394,7 @@ function wireInlineChartScrub(el) {
     st.scrub = {
       i: best, x: p.x, y: p.y, price: p.c, t: p.t,
       day: p.day, o: p.o, h: p.h, l: p.l,
-      color: p.isBullish != null ? (p.isBullish ? BULLISH_COLOR : BEARISH_COLOR) : st.accent,
+      color: p.isBullish != null ? candleColor(st.coinId, p.isBullish) : st.accent,
     };
     paintInlineChart(el, { playEntrance: false });
   };
@@ -4567,11 +4571,6 @@ async function mountInlineChart(el) {
       const cutoff = params.fromDate ? Date.parse(`${params.fromDate}T00:00:00Z`) : ref - days * ONE_DAY_MS;
       rsiPoints = allRsi.filter((p) => p.t >= cutoff);
       if (rsiPoints.length < 2) rsiPoints = allRsi.slice(-Math.min(allRsi.length, 30));
-      // Percent = underlying price change over visible window (app ChartBlock)
-      const vis = points.filter((pt) => pt.t >= (rsiPoints[0] ? rsiPoints[0].t : 0));
-      if (vis.length >= 2) {
-        percentChange = ((vis[vis.length - 1].c - vis[0].c) / vis[0].c) * 100;
-      }
       if (!sinceDateStr && rsiPoints[0]) {
         sinceDateStr = new Date(rsiPoints[0].t).toISOString().slice(0, 10);
       }
@@ -4650,7 +4649,7 @@ async function mountInlineChart(el) {
     };
 
     // Adjust container height for head + chart
-    const headHtml = buildChartHeadHtml(params, days, percentChange, sinceDateStr);
+    const headHtml = buildChartHeadHtml(params, days, percentChange, sinceDateStr, rsiPoints?.at(-1)?.v);
     el.style.height = '';
     el.classList.add('nb-chart--with-head');
     shellInlineChart(el, headHtml);
@@ -4713,7 +4712,7 @@ async function mountInlinePrice(el) {
     }
   } catch (e) { /* leave price null */ }
   if (!el.isConnected) return;
-  const icon = `./assets/crypto/${params.asset}.webp`;
+  const icon = params.asset === 'APT' ? './assets/tickers/APT.svg' : `./assets/crypto/${params.asset}.webp`;
   const chgHtml = (live && chg != null)
     ? `<span class="nb-price__chg ${chg >= 0 ? 'up' : 'down'}">${formatChg(chg)}</span>`
     : '';

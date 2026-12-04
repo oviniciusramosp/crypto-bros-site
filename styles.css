@@ -2160,6 +2160,7 @@ body.modal-open {
 }
 .nb-chart__pct.up { color: var(--success, #22C55E); }
 .nb-chart__pct.down { color: var(--error, #EF4444); }
+.nb-chart__pct.neutral { color: var(--text-secondary); }
 .nb-chart__since {
   font-size: 11px;
   line-height: 14px;
