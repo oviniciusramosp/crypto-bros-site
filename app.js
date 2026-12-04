@@ -15,6 +15,7 @@ const THEME_KEY = 'cb-theme'; // 'light' | 'dark' | absent(=system)
 const AVATAR_KEY = 'cb-avatar';
 const NAME_KEY = 'cb-name';
 const EMAIL_KEY = 'cb-email';
+const READING_SETTINGS_KEY = 'cb-reading-settings';
 const HISTORY_PAGE_SIZE = 5;
 
 const $ = (id) => document.getElementById(id);
@@ -25,6 +26,16 @@ const isLocalHost = () => location.hostname === 'localhost' || location.hostname
 const isPreview = () => isLocalHost() && !getSession();
 const GATED_VIEWS = { lessons: 1, glossary: 1, dca: 1, pos: 1 };
 const isGatedView = (view) => !!GATED_VIEWS[view];
+
+function readReadingSettings() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(READING_SETTINGS_KEY));
+    return { glossary: saved?.glossary !== false, highlights: saved?.highlights !== false };
+  } catch {
+    return { glossary: true, highlights: true };
+  }
+}
+let readingSettings = readReadingSettings();
 
 /** After a guest tries a gated view, resume it once they sign in. */
 let pendingAuth = null; // { view?: string, lesson?: string } | null
@@ -796,6 +807,44 @@ function toggleUserPopover() {
   userPopoverOpen() ? closeUserPopover() : openUserPopover();
 }
 
+function renderReadingSwitches() {
+  for (const row of document.querySelectorAll('[data-reading-setting]')) {
+    const key = row.dataset.readingSetting;
+    row.querySelector('.menu__switch-label').textContent = I18N.t(`menu.reading.${key}`);
+    row.setAttribute('aria-checked', String(readingSettings[key]));
+  }
+}
+
+function applyReadingSettings(next) {
+  const previous = readingSettings;
+  readingSettings = next;
+  document.documentElement.dataset.readingGlossary = next.glossary ? 'on' : 'off';
+  document.documentElement.dataset.readingHighlights = next.highlights ? 'on' : 'off';
+  renderReadingSwitches();
+  if (next.glossary !== previous.glossary) {
+    if (!next.glossary) {
+      hideGlossaryTooltip();
+      if (currentView === 'glossary') setView('feed');
+    }
+    const labels = new Map(glossaryTerms.map((term) => [term.id, I18N.t('glossary.termAria', { term: term.termo })]));
+    for (const term of document.querySelectorAll('.glossary-term[data-glossary-id]')) {
+      const label = next.glossary && labels.get(term.dataset.glossaryId);
+      if (label) {
+        term.setAttribute('tabindex', '0');
+        term.setAttribute('role', 'button');
+        term.setAttribute('aria-label', label);
+      } else {
+        term.removeAttribute('tabindex');
+        term.removeAttribute('role');
+        term.removeAttribute('aria-label');
+      }
+    }
+  }
+  if (next.highlights !== previous.highlights) {
+    document.querySelectorAll('.card__preview, .modal__content').forEach(paintHighlightBrushes);
+  }
+}
+
 function renderMenuState() {
   document.querySelectorAll('#menu-lang button').forEach((b) =>
     b.classList.toggle('active', b.dataset.lang === I18N.lang));
@@ -837,6 +886,7 @@ function renderMenuState() {
   const notifLabel = $('menu-notif-label');
   if (notifLabel) notifLabel.textContent = I18N.t('menu.notifications');
   updateNotifButton();
+  renderReadingSwitches();
   // Keep open calculator copy in sync with language.
   if (typeof isCalcOpen === 'function') {
     if (isCalcOpen('dca')) renderDcaBody();
@@ -5828,12 +5878,13 @@ function applyGlossaryToPlainText(text) {
     const escaped = escapeHtml(seg.text);
     if (!seg.glossaryTerm) return escaped;
     const t = seg.glossaryTerm;
-    const active = glossaryActiveTermId === t.id ? ' is-active' : '';
-    const aria = escapeHtml(I18N.t('glossary.termAria', { term: t.termo }));
+    const active = readingSettings.glossary && glossaryActiveTermId === t.id ? ' is-active' : '';
+    const interaction = readingSettings.glossary
+      ? ` tabindex="0" role="button" aria-label="${escapeHtml(I18N.t('glossary.termAria', { term: t.termo }))}"`
+      : '';
     // span + tabindex: hover on desktop, keyboard focus still works. No click-to-open.
     return (
-      `<span class="glossary-term${active}" data-glossary-id="${escapeHtml(t.id)}" ` +
-      `tabindex="0" role="button" aria-label="${aria}">${escaped}</span>`
+      `<span class="glossary-term${active}" data-glossary-id="${escapeHtml(t.id)}"${interaction}>${escaped}</span>`
     );
   }).join('');
 }
@@ -6018,7 +6069,7 @@ function showGlossaryTooltip(term, clientX, clientY, lineHeight) {
 }
 
 function openGlossaryTooltipForEl(el) {
-  if (!el) return;
+  if (!el || !readingSettings.glossary) return;
   const term = glossaryTermById(el.dataset.glossaryId);
   if (!term) return;
   glossaryHoverTermEl = el;
@@ -6029,6 +6080,7 @@ function openGlossaryTooltipForEl(el) {
 
 /** Delegated hover/focus on .glossary-term inside content roots. */
 function onGlossaryTermPointerOver(e) {
+  if (!readingSettings.glossary) return;
   const el = e.target.closest && e.target.closest('.glossary-term');
   if (!el) return;
   // Ignore bubbled transitions from child text nodes re-entering
@@ -6282,7 +6334,9 @@ function hlCapHang(span, side) {
 
 function paintHighlightBrushes(root) {
   if (!root || !root.querySelectorAll) return;
-  const spans = [...root.querySelectorAll('.nb-hl')].filter((el) => !el.closest('.nb-hl-layer'));
+  const spans = readingSettings.highlights
+    ? [...root.querySelectorAll('.nb-hl')].filter((el) => !el.closest('.nb-hl-layer'))
+    : [];
   let layer = root.querySelector(':scope > .nb-hl-layer');
   if (!spans.length) {
     if (layer) layer.remove();
@@ -10227,6 +10281,18 @@ if (menuNotifRow) {
     onNotifSwitchClick();
   });
 }
+applyReadingSettings(readingSettings);
+document.querySelectorAll('[data-reading-setting]').forEach((row) => {
+  row.addEventListener('click', () => {
+    const key = row.dataset.readingSetting;
+    const next = { ...readingSettings, [key]: !readingSettings[key] };
+    try { localStorage.setItem(READING_SETTINGS_KEY, JSON.stringify(next)); } catch { /* apply for this tab */ }
+    applyReadingSettings(next);
+  });
+});
+window.addEventListener('storage', (event) => {
+  if (event.key === READING_SETTINGS_KEY || event.key === null) applyReadingSettings(readReadingSettings());
+});
 const glossarySearch = $('glossary-search');
 if (glossarySearch) {
   glossarySearch.addEventListener('input', () => {

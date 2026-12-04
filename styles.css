@@ -729,6 +729,8 @@ body.modal-open {
   flex-direction: column;
   gap: 4px;
   padding: 12px; /* equal on all 4 sides */
+  max-height: calc(100dvh - 100px);
+  overflow-y: auto;
   border-radius: 14px;
   background: var(--surface);
   border: none;
@@ -827,7 +829,11 @@ body.modal-open {
 .menu__switch[aria-checked='true'] {
   background: var(--accent);
 }
-.menu__switch[aria-checked='true'] .menu__switch-knob {
+.menu__switch-row[data-reading-setting][aria-checked='true'] .menu__switch {
+  background: var(--success);
+}
+.menu__switch[aria-checked='true'] .menu__switch-knob,
+.menu__switch-row[data-reading-setting][aria-checked='true'] .menu__switch-knob {
   transform: translateX(calc(var(--switch-w) - var(--knob) - 6px));
 }
 .menu__switch-row:focus-visible {
@@ -1725,6 +1731,13 @@ body.modal-open {
   white-space: nowrap;
   vertical-align: baseline;
 }
+:root[data-reading-highlights='off'] .nb-hl {
+  display: inline;
+  white-space: inherit;
+  color: inherit;
+  -webkit-text-fill-color: currentColor;
+}
+:root[data-reading-highlights='off'] .nb-hl-layer { display: none; }
 .nb-hl b, .nb-hl i, .nb-hl strong, .nb-hl em, .nb-hl u {
   color: inherit;
   -webkit-text-fill-color: inherit;
@@ -3662,6 +3675,12 @@ body.modal-open {
 :root[data-theme='light'] .glossary-term {
   text-decoration-color: color-mix(in srgb, var(--accent) 55%, transparent);
 }
+:root[data-reading-glossary='off'] .glossary-term {
+  text-decoration: inherit;
+  cursor: inherit;
+  background: none;
+}
+:root[data-reading-glossary='off'] #sidebar-glossary { display: none; }
 
 /* Glossary tooltip — hover only (no click / no blocking backdrop) */
 .g-tooltip-root {
