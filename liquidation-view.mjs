@@ -70,6 +70,7 @@ export function mountLiquidation(root, escape, { draftKey, accountId, getQuote }
   const expanded = new Set(draft.positions.slice(0, 1));
   let iconsReady = false;
   let removed = null;
+  let positionToRemove;
   let lang;
   let t;
   let number;
@@ -208,7 +209,8 @@ export function mountLiquidation(root, escape, { draftKey, accountId, getQuote }
 
   function renderPosition(position, i) {
     const id = (key) => 'position-' + i + '-' + key;
-    return `<details class="calc-card liq-card liq-position" data-position="${i}"${expanded.has(position) ? ' open' : ''}>
+    return `<div class="liq-position-row">
+    <details class="calc-card liq-card liq-position" data-position="${i}"${expanded.has(position) ? ' open' : ''}>
       <summary class="liq-position__summary">
         <span class="liq-position__identity">
           <span class="liq-coin" id="liq-position-${i}-icon" aria-hidden="true" hidden></span>
@@ -237,12 +239,11 @@ export function mountLiquidation(root, escape, { draftKey, accountId, getQuote }
         </div>
       </div>
       <dl class="liq-metrics liq-position__metrics" id="liq-position-${i}-result"></dl>
-      <div class="liq-position__actions">
-        <button class="liq-action liq-action--remove" type="button" data-remove="${i}" aria-label="${escape(t('removeNamed', { name: title(position, i) }))}">
-          ${label('remove')}
-        </button>
-      </div>
-    </details>`;
+    </details>
+    <button class="liq-action liq-action--remove" type="button" data-remove="${i}" aria-haspopup="dialog">
+      ${label('remove')}
+    </button>
+    </div>`;
   }
 
   function renderPnlPreview(index, pnl, margin, estimated) {
@@ -603,6 +604,10 @@ export function mountLiquidation(root, escape, { draftKey, accountId, getQuote }
     editUniform(clampUniform(value ?? uniformBeforeEdit ?? 0));
   }, { signal: events.signal });
   root.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && find('remove-dialog')?.open) {
+      event.stopPropagation();
+      return;
+    }
     if (event.target.id === 'liq-uniform' && ['Enter', 'Escape'].includes(event.key)) {
       event.preventDefault();
       event.stopPropagation();
@@ -640,6 +645,14 @@ export function mountLiquidation(root, escape, { draftKey, accountId, getQuote }
   }, { capture: true, signal: events.signal });
 
   root.addEventListener('click', (event) => {
+    const dialog = find('remove-dialog');
+    if (event.target === dialog) {
+      const { left, right, top, bottom } = dialog.getBoundingClientRect();
+      if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) {
+        dialog.close();
+      }
+      return;
+    }
     const button = event.target.closest('button');
     if (!button) return;
     let focusIndex;
@@ -662,6 +675,17 @@ export function mountLiquidation(root, escape, { draftKey, accountId, getQuote }
       focusIndex = 0;
     } else if (button.dataset.remove !== undefined) {
       const index = Number(button.dataset.remove);
+      positionToRemove = draft.positions[index];
+      find('remove-description').textContent = t('removeDescription', {
+        name: title(positionToRemove, index),
+        side: t(positionToRemove.side === 'short' ? 'short' : 'long'),
+      });
+      dialog.showModal();
+      return;
+    } else if (button.id === 'liq-confirm-remove' && dialog.open) {
+      const index = draft.positions.indexOf(positionToRemove);
+      dialog.close();
+      if (index === -1) return;
       const [position] = draft.positions.splice(index, 1);
       expanded.delete(position);
       removed = { position, index };
@@ -777,7 +801,20 @@ export function mountLiquidation(root, escape, { draftKey, accountId, getQuote }
               <p>${label('methodLimits')}</p>
             </details>
           </div>
-        </div>`;
+        </div>
+        <dialog class="liq-remove-dialog" id="liq-remove-dialog" aria-labelledby="liq-remove-title" aria-describedby="liq-remove-description">
+          <div class="liq-remove-dialog__icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 6h18m-2 0v14H5V6m4 0V3h6v3m-5 4v6m4-6v6"/>
+            </svg>
+          </div>
+          <h2 id="liq-remove-title">${label('removeTitle')}</h2>
+          <p id="liq-remove-description"></p>
+          <form method="dialog" class="liq-remove-dialog__actions">
+            <button class="liq-action liq-remove-dialog__cancel" type="submit" autofocus>${label('cancelRemove')}</button>
+            <button class="liq-action liq-action--remove" id="liq-confirm-remove" type="button">${label('confirmRemove')}</button>
+          </form>
+        </dialog>`;
       renderPositions();
       refresh(!draft.uniform.trim());
     },

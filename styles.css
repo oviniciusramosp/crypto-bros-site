@@ -3784,7 +3784,7 @@ body.modal-open {
   .liq-layout { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
 }
 .liq-card + .liq-card { margin-top: 0; }
-.liq-card { min-width: 0; }
+.liq-card { min-width: 0; padding: var(--liq-card-padding); }
 .liq-card h2, .liq-section-heading h2, .liq-position__title, .liq-expandable__summary {
   font-size: 16px;
   font-weight: 650;
@@ -3881,7 +3881,27 @@ body.modal-open {
   transition: max-width 280ms cubic-bezier(.2, .75, .3, 1), opacity 200ms ease-in-out, visibility 280ms allow-discrete;
 }
 .liq-position__pnl-percent { font-size: 13px; }
-.liq-position__actions { display: flex; justify-content: flex-end; }
+.liq-position-row {
+  --liq-remove-width: 84px;
+  display: grid;
+  grid-template-areas: "position";
+  min-width: 0;
+}
+.liq-position-row > * { grid-area: position; }
+.liq-position[open] .liq-position__identity { max-width: calc(100% - var(--liq-remove-width) - 36px); }
+/* Keep the remove action beside the sticky header as a separate focusable control. */
+.liq-position-row > .liq-action--remove {
+  display: none;
+  position: sticky;
+  top: calc(var(--topbar-h) + var(--lang-banner-h));
+  z-index: 3;
+  align-self: start;
+  justify-self: end;
+  width: var(--liq-remove-width);
+  margin-block-start: calc(var(--liq-card-padding) + 1px);
+  margin-inline-end: calc(var(--liq-card-padding) + 1px + 20px + 8px);
+}
+.liq-position[open] + .liq-action--remove { display: block; }
 .liq-undo { margin-top: 8px; }
 
 @supports selector(details::details-content) {
@@ -3918,7 +3938,48 @@ body.modal-open {
   color: var(--liq-danger);
   background: color-mix(in srgb, var(--liq-danger) 10%, transparent);
 }
+.liq-remove-dialog {
+  width: min(400px, calc(100% - 32px));
+  margin: auto;
+  padding: 24px;
+  border: 0;
+  border-radius: 32px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--inner-border), 0 12px 32px rgb(0 0 0 / 16%);
+  opacity: 0;
+  transform: translateY(8px) scale(.96);
+  transition: opacity 240ms ease-in-out, transform 320ms cubic-bezier(.34, 1.32, .64, 1),
+    display 240ms allow-discrete, overlay 240ms allow-discrete;
+}
+.liq-remove-dialog[open] { opacity: 1; transform: none; }
+.liq-remove-dialog::backdrop {
+  background: rgb(0 0 0 / 40%);
+  opacity: 0;
+  transition: opacity 240ms ease-in-out, display 240ms allow-discrete, overlay 240ms allow-discrete;
+}
+.liq-remove-dialog[open]::backdrop { opacity: 1; }
+@starting-style {
+  .liq-remove-dialog[open] { opacity: 0; transform: translateY(8px) scale(.96); }
+  .liq-remove-dialog[open]::backdrop { opacity: 0; }
+}
+.liq-remove-dialog__icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: var(--liq-danger);
+  background: color-mix(in srgb, var(--liq-danger) 12%, transparent);
+}
+.liq-remove-dialog h2 { margin: 16px 0 4px; font: 650 18px/24px var(--font); text-wrap: balance; }
+.liq-remove-dialog p { margin: 0; color: var(--text-secondary); font: 400 14px/20px var(--font); overflow-wrap: anywhere; }
+.liq-remove-dialog__actions { display: flex; gap: 12px; margin-top: 16px; }
+.liq-remove-dialog__actions .liq-action { flex: 1; border-radius: 8px; }
+.liq-remove-dialog__cancel { background: color-mix(in srgb, var(--text) 8%, transparent); }
+.liq-remove-dialog__actions .liq-action--remove { color: var(--liq-danger); }
 .liq-page {
+  --liq-card-padding: var(--pad-screen);
   --liq-danger: #ff7777;
   --liq-profit: #4ade80;
 }
@@ -4077,7 +4138,7 @@ body.modal-open {
 .liq-page [hidden] { display: none !important; }
 
 @media (max-width: 480px) {
-  .liq-card { padding: 12px; }
+  .liq-page { --liq-card-padding: 12px; }
   .liq-fields { gap: 8px; }
   .liq-field .calc-field__label { font-size: 13px; }
   .liq-metric dt, .liq-metric dd { min-width: 0; }
@@ -4299,4 +4360,5 @@ body.modal-open {
 
 @media (prefers-reduced-motion: reduce) {
   :is(.liq-position, .liq-expandable)::details-content { transition: none; }
+  .liq-remove-dialog::backdrop { transition: none; }
 }
