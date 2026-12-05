@@ -3752,6 +3752,13 @@ body.modal-open {
 .liq-header { margin-bottom: 20px; }
 .liq-header .calc__title { text-wrap: pretty; }
 .liq-header .calc__subtitle { max-width: 64ch; color: var(--text-secondary); }
+.liq-wallet-privacy {
+  margin: 0 0 12px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 20px;
+  text-wrap: pretty;
+}
 .liq-notice {
   display: flex;
   gap: 8px;
@@ -3815,8 +3822,12 @@ body.modal-open {
   color: var(--text-secondary);
   font: 650 14px/20px var(--font);
 }
-.liq-coin:has(img:not([hidden])) { background: transparent; }
-.liq-coin img { display: block; width: 32px; height: 32px; object-fit: contain; border-radius: 50%; }
+.liq-coin--image {
+  background-color: transparent;
+  background-image: var(--liq-icon-sheet);
+  background-repeat: no-repeat;
+  background-size: var(--liq-icon-sheet-size);
+}
 .liq-position__summary-text { display: grid; gap: 4px; min-width: 0; }
 .liq-position__title { overflow-wrap: anywhere; }
 .liq-position__meta { color: var(--text-secondary); font: 400 13px/20px var(--font); overflow-wrap: anywhere; }

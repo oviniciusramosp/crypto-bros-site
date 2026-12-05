@@ -2,6 +2,11 @@ import {
   buildPortfolio, contractSymbol, crossTrigger, DEFAULT_MAINTENANCE_PERCENT, isolatedTrigger,
   readDecimal, readPosition, scenarioTriggers, simulatePortfolio, sizeField, SIZE_FIELDS,
 } from './liquidation.mjs?v=3';
+import { ICON_COLUMNS, ICON_SYMBOLS } from './assets/tickers/liquidation-icon-sheet.mjs?v=1';
+
+const ICON_SIZE = 32;
+const ICON_SHEET_URL = new URL('./assets/tickers/liquidation-icon-sheet.webp?v=1', import.meta.url).href;
+const ICON_INDEX = new Map(ICON_SYMBOLS.map((symbol, index) => [symbol, index]));
 
 const DETAILS_CHEVRON = `<svg class="liq-position__chevron" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" fill="none">
   <path d="m5 8 5 5 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
@@ -57,11 +62,11 @@ function openDraft(key, accountId) {
   return { draft, store: () => store(draft) };
 }
 
-export function mountLiquidation(root, escape, { draftKey, accountId, getQuote, getIconUrl }) {
+export function mountLiquidation(root, escape, { draftKey, accountId, getQuote }) {
   const { draft, store } = openDraft(draftKey, accountId);
   const events = new AbortController();
   const expanded = new Set(draft.positions.slice(0, 1));
-  const missingIcons = new Set();
+  let iconsReady = false;
   let removed = null;
   let lang;
   let t;
@@ -170,36 +175,28 @@ export function mountLiquidation(root, escape, { draftKey, accountId, getQuote, 
 
   function refreshCoinIcon(index, symbol) {
     const badge = find('position-' + index + '-icon');
-    if (badge.dataset.symbol === symbol) return;
+    const cell = iconsReady ? ICON_INDEX.get(symbol) : undefined;
+    const hasIcon = cell !== undefined;
+    if (badge.dataset.symbol === symbol && badge.classList.contains('liq-coin--image') === hasIcon) return;
     badge.dataset.symbol = symbol;
     badge.hidden = !symbol;
-    badge.replaceChildren();
-    if (!symbol) return;
-
-    const initial = document.createElement('span');
-    initial.textContent = symbol[0];
-    badge.append(initial);
-    const url = getIconUrl(symbol);
-    if (!url || missingIcons.has(url)) return;
-
-    const image = new Image(32, 32);
-    image.alt = '';
-    image.decoding = 'async';
-    image.hidden = true;
-    image.addEventListener('load', () => {
-      initial.hidden = true;
-      image.hidden = false;
-    }, { once: true });
-    image.addEventListener('error', () => {
-      missingIcons.add(url);
-      image.remove();
-    }, { once: true });
-    badge.append(image);
-    // Use the fallback immediately while waiting for the ticker input to settle.
-    setTimeout(() => {
-      if (root.contains(image)) image.src = url;
-    }, 150);
+    badge.textContent = hasIcon ? '' : symbol[0] || '';
+    badge.classList.toggle('liq-coin--image', hasIcon);
+    badge.style.backgroundPosition = hasIcon
+      ? `${-(cell % ICON_COLUMNS) * ICON_SIZE}px ${-Math.floor(cell / ICON_COLUMNS) * ICON_SIZE}px`
+      : '';
   }
+
+  // Every calculator loads the same asset. Tickers and portfolio inputs stay local.
+  const iconSheet = new Image();
+  const iconRows = Math.ceil(ICON_SYMBOLS.length / ICON_COLUMNS);
+  root.style.setProperty('--liq-icon-sheet', `url("${ICON_SHEET_URL}")`);
+  root.style.setProperty('--liq-icon-sheet-size', `${ICON_COLUMNS * ICON_SIZE}px ${iconRows * ICON_SIZE}px`);
+  iconSheet.addEventListener('load', () => {
+    iconsReady = true;
+    if (lang) draft.positions.forEach((position, index) => refreshCoinIcon(index, contractSymbol(position.symbol)));
+  }, { once: true, signal: events.signal });
+  iconSheet.src = ICON_SHEET_URL;
 
   function expandableHeading(key) {
     return `<summary class="liq-expandable__summary"><span>${label(key)}</span>${DETAILS_CHEVRON}</summary>`;
@@ -633,6 +630,7 @@ export function mountLiquidation(root, escape, { draftKey, accountId, getQuote, 
           <div class="liq-column">
             <section class="calc-card liq-card" aria-labelledby="liq-wallet-title">
               <h2 id="liq-wallet-title">${label('wallet')}</h2>
+              <p class="liq-wallet-privacy" id="liq-wallet-privacy">${label('walletPrivacy')}</p>
               ${field('equity', 'equity', draft.equity, { unit: 'USDT', placeholder: '1000', inputmode: 'text', hint: t('equityHelp') })}
             </section>
             <section class="liq-position-section" aria-labelledby="liq-positions-title">

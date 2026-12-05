@@ -5567,8 +5567,8 @@ function tickerFile(sym) {
 }
 
 /** Resolve `BTC` → `./assets/tickers/BTC.svg` (stablecoins → USDT, Altcoins special-case). */
-function tickerUrl(sym, { exact = false } = {}) {
-  const file = exact ? sym : tickerFile(sym);
+function tickerUrl(sym) {
+  const file = tickerFile(sym);
   if (!file) return null;
   return `${TICKER_BASE}${encodeURIComponent(file)}.svg`;
 }
@@ -10164,14 +10164,13 @@ let liquidationAccount;
 async function loadLiquidationPage() {
   const body = $('calc-liquidation-body');
   try {
-    const { mountLiquidation } = await import('./liquidation-view.mjs?v=10');
+    const { mountLiquidation } = await import('./liquidation-view.mjs?v=11');
     if (currentView !== 'liquidation' || !isLoggedIn()) return;
     const owner = decodeJwt(getSession())?.sub ?? null;
     if (liquidationPage && liquidationAccount !== owner) resetLiquidationPage();
     liquidationAccount = owner;
     liquidationPage ??= mountLiquidation(body, escapeHtml, {
       draftKey: LIQUIDATION_DRAFT_KEY, accountId: owner, getQuote: getLiquidationQuote,
-      getIconUrl: (symbol) => tickerUrl(symbol, { exact: true }),
     });
     liquidationPage.render(I18N.lang, (key, vars) => I18N.t('liquidation.' + key, vars));
   } catch (error) {
