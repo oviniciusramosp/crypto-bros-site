@@ -3828,7 +3828,14 @@ body.modal-open {
   background-repeat: no-repeat;
   background-size: var(--liq-icon-sheet-size);
 }
-.liq-position__summary-text { display: grid; gap: 4px; min-width: 0; }
+.liq-position__summary-text { display: grid; min-width: 0; }
+.liq-position__meta-wrap {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition: grid-template-rows 280ms cubic-bezier(.2, .75, .3, 1), opacity 200ms ease-in-out, visibility 280ms allow-discrete;
+}
+.liq-position__meta { min-height: 0; overflow: hidden; }
 .liq-position__title { overflow-wrap: anywhere; }
 .liq-position__meta { color: var(--text-secondary); font: 400 13px/20px var(--font); overflow-wrap: anywhere; }
 .liq-position__chevron {
@@ -3842,24 +3849,35 @@ body.modal-open {
   color: var(--text);
 }
 :is(.liq-position, .liq-expandable)[open] > summary .liq-position__chevron { transform: rotate(180deg); }
-:is(.liq-position, .liq-expandable)[open] > summary {
+:is(.liq-position, .liq-expandable) > summary {
   position: sticky;
   top: calc(var(--topbar-h) + var(--lang-banner-h));
   z-index: 2;
   background: var(--surface);
 }
+.liq-position__summary { transition: margin-bottom 280ms cubic-bezier(.2, .75, .3, 1); }
 .liq-position[open] .liq-position__summary { margin-bottom: 12px; }
-.liq-position[open] .liq-position__meta,
-.liq-position[open] .liq-position__pnl { display: none; }
+.liq-position[open] .liq-position__meta-wrap {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+}
+.liq-position[open] .liq-position__pnl {
+  max-width: 0;
+  opacity: 0;
+  visibility: hidden;
+}
 .liq-position__pnl {
   display: grid;
   flex: none;
   max-width: 52%;
   margin-inline-start: auto;
   text-align: end;
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  white-space: nowrap;
   font: 600 14px/20px var(--font);
   font-variant-numeric: tabular-nums;
+  transition: max-width 280ms cubic-bezier(.2, .75, .3, 1), opacity 200ms ease-in-out, visibility 280ms allow-discrete;
 }
 .liq-position__pnl-percent { font-size: 13px; }
 .liq-position__actions { display: flex; justify-content: flex-end; }
@@ -3922,13 +3940,15 @@ body.modal-open {
   width: 100%;
   height: 48px;
   border-radius: 12px;
-  border: 0;
+  border: 1.5px solid transparent;
   padding-inline: 12px 36px;
   background: color-mix(in srgb, var(--text) 6%, transparent);
   color: var(--text);
   font: 500 16px/24px var(--font);
   text-overflow: ellipsis;
+  transition: border-color 150ms;
 }
+.liq-select:focus { border-color: var(--accent); outline: none; }
 .liq-select-chevron {
   position: absolute;
   inset-inline-end: 12px;
@@ -3946,7 +3966,7 @@ body.modal-open {
   color: currentColor;
   opacity: 1;
 }
-.liq-select:focus-visible, .liq-action:focus-visible, .liq-switch label:has(input:focus-visible) {
+.liq-action:focus-visible, .liq-switch label:has(input:focus-visible) {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
@@ -3996,6 +4016,11 @@ body.modal-open {
   font-weight: 550;
 }
 .liq-status--danger {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) 20px;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
   background: color-mix(in srgb, var(--liq-danger) 10%, transparent);
   color: var(--liq-danger);
   padding: 8px;
@@ -4014,6 +4039,7 @@ body.modal-open {
   border-radius: 12px;
   background: var(--seg-track);
 }
+#liq-custom-inputs .liq-switch { margin-bottom: 8px; }
 .liq-switch label {
   border-radius: 8px;
   min-height: 44px;
@@ -4077,20 +4103,6 @@ body.modal-open {
   margin: 0;
   font: 650 16px/24px var(--font);
   letter-spacing: -.25px;
-}
-.liq-scenario-actions { margin-top: 8px; }
-.liq-action--simulate {
-  width: 100%;
-  background: var(--accent);
-  color: #171717;
-}
-.liq-action--simulate:not(:disabled):hover {
-  background: color-mix(in srgb, var(--accent) 92%, #171717);
-}
-.liq-action--simulate:disabled {
-  background: color-mix(in srgb, var(--text) 8%, transparent);
-  color: var(--text-secondary);
-  cursor: default;
 }
 .liq-info summary {
   list-style: none;
@@ -4173,6 +4185,42 @@ body.modal-open {
 .liq-range-value:focus-within, .liq-range:focus-visible, .liq-info summary:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+.liq-range-marker-track {
+  position: relative;
+  height: 36px;
+  margin-inline: 12px;
+}
+.liq-range-marker {
+  position: absolute;
+  top: 0;
+  left: clamp(40px, var(--liq-marker-x), calc(100% - 40px));
+  transform: translateX(-50%);
+  min-height: 36px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--liq-danger) 10%, transparent);
+  color: var(--liq-danger);
+  font: 650 12px/16px var(--font);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.liq-range-marker::before { content: ""; position: absolute; inset: -4px 0; }
+.liq-range-marker:hover { background: color-mix(in srgb, var(--liq-danger) 16%, transparent); }
+.liq-range-marker:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.liq-range-marker-tip {
+  position: absolute;
+  z-index: 1;
+  left: var(--liq-marker-x);
+  bottom: -17px;
+  width: 12px;
+  height: 8px;
+  transform: translateX(-50%);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  background: var(--liq-danger);
+  pointer-events: none;
 }
 .liq-range {
   --neutral: 25%;
