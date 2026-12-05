@@ -1,4 +1,4 @@
-// Crypto Bros website — Google sign-in → gated Feed (marquee, F&G/MVRV, tags, posts, detail modal).
+// Crypto Bros website — public feed and tools, with Google sign-in for the course.
 'use strict';
 
 const CONFIG = {
@@ -28,8 +28,7 @@ const isLoggedIn = () => !!getSession();
 const isLocalHost = () => location.hostname === 'localhost' || location.hostname === '127.0.0.1';
 /** Mock feed (no API). Only when local AND we still have no session after dev bootstrap. */
 const isPreview = () => isLocalHost() && !getSession();
-const GATED_VIEWS = { lessons: 1, glossary: 1, dca: 1, pos: 1, liquidation: 1 };
-const isGatedView = (view) => !!GATED_VIEWS[view];
+const isGatedView = (view) => view === 'lessons';
 
 function readReadingSettings() {
   try {
@@ -205,8 +204,6 @@ function applyStaticText() {
   const tagNext = $('tagbar-next');
   if (tagPrev) tagPrev.setAttribute('aria-label', I18N.t('filters.prev'));
   if (tagNext) tagNext.setAttribute('aria-label', I18N.t('filters.next'));
-  document.querySelectorAll('#login-lang button').forEach((b) =>
-    b.classList.toggle('active', b.dataset.lang === I18N.lang));
   renderMenuState();
 }
 
@@ -379,8 +376,7 @@ function onLangChange(lang) {
   selectedTag = 'all';
   if (feedTags.length) renderTags();
   if (currentView === 'lessons' && isLoggedIn()) loadLessons();
-  else if (currentView === 'glossary' && isLoggedIn()) loadGlossaryPage();
-  else if (['dca', 'pos', 'liquidation'].includes(currentView)) { /* already reloaded above */ }
+  else if (['glossary', 'dca', 'pos', 'liquidation'].includes(currentView)) { /* already reloaded above */ }
   else if (currentView === 'library') renderLibraryPage(); // blurbs are per-language
   else loadFeed();
 }
@@ -575,6 +571,8 @@ function signOut() {
   closeLessonPanel();
   if (isGatedView(currentView)) {
     setView('feed');
+  } else if (currentView === 'liquidation') {
+    loadLiquidationPage();
   }
   syncAuthChrome();
   renderFavoriteCoins([]);
@@ -587,18 +585,19 @@ function onSignedIn() {
   loadFavoriteCoins();
   updateNotifButton();
   glossaryLoadedLang = null;
-  ensureGlossaryLoaded({ force: true }).then(() => {
-    if (feedPosts.length) renderFeed();
+  ensureGlossaryLoaded().then(() => {
+    if (currentView === 'glossary') renderGlossaryPage();
+    else if (feedPosts.length) renderFeed();
   });
+  if (currentView === 'liquidation') loadLiquidationPage();
   const intent = pendingAuth;
   pendingAuth = null;
-  if (intent && intent.lesson) {
-    openLesson(intent.lesson);
-    return;
-  }
-  if (intent && intent.view && isGatedView(intent.view)) {
-    setView(intent.view);
-    return;
+  const params = new URLSearchParams(location.search);
+  if (intent?.lesson) {
+    setView('lessons', true);
+    openLesson(intent.lesson, params.get('lesson') === intent.lesson);
+  } else if (isGatedView(intent?.view)) {
+    setView(intent.view, params.get('view') === intent.view);
   }
 }
 
@@ -922,7 +921,7 @@ function dismissLoginOverlay() {
   currentLessonId = null;
   closeLessonPanel();
   const params = new URLSearchParams(location.search);
-  if (isGatedView(currentView) || isGatedView(params.get('view')) || params.get('lesson') || isLiquidationPath()) {
+  if (isGatedView(currentView) || isGatedView(params.get('view')) || params.get('lesson')) {
     history.replaceState({ view: 'feed' }, '', viewUrl('feed'));
     if (isGatedView(currentView)) setView('feed', true);
   }
@@ -932,6 +931,8 @@ function onSessionExpired() {
   syncAuthChrome();
   if (isGatedView(currentView) || currentLessonId) {
     showLoginOverlay({ view: currentView, lesson: currentLessonId || undefined });
+  } else if (currentView === 'liquidation') {
+    loadLiquidationPage();
   }
 }
 function showApp() {
@@ -5921,24 +5922,21 @@ function setGlossaryTerms(terms) {
   glossaryLoadedLang = I18N.notionLang;
 }
 
-async function ensureGlossaryLoaded(opts) {
-  const force = opts && opts.force;
+async function ensureGlossaryLoaded() {
+  const lang = I18N.notionLang;
   // Already loaded for this language (including a successful empty result).
-  if (!force && glossaryLoadedLang === I18N.notionLang) return;
-  if (!isLoggedIn()) {
-    setGlossaryTerms([]);
-    return;
-  }
+  if (glossaryLoadedLang === lang) return;
   try {
-    const res = await authFetch(`/web/glossary?lang=${I18N.notionLang}`);
-    if (!res) return; // session expired
+    // Guests use the published glossary snapshot while the live API requires a session.
+    const live = isLoggedIn() ? await publicFetch(`/web/glossary?lang=${lang}`).catch(() => null) : null;
+    const res = live?.ok ? live : await fetch(`/data/glossary/${lang === 'EN' ? 'en' : 'pt'}.json?v=1`);
     if (!res.ok) throw new Error('glossary fetch failed');
     const data = await res.json();
-    setGlossaryTerms(data.terms || []);
+    if (I18N.notionLang === lang) setGlossaryTerms(data.terms || []);
   } catch (e) {
     // Do NOT mark as loaded — leave glossaryLoadedLang unset so the next open retries.
     // Keep any previous terms if we had them; otherwise show empty with retry on next visit.
-    if (glossaryLoadedLang !== I18N.notionLang) {
+    if (I18N.notionLang === lang && glossaryLoadedLang !== lang) {
       glossaryTerms = [];
       glossaryMatcher = null;
       glossarySegmentsCache.clear();
@@ -8124,6 +8122,10 @@ function syncFromUrl() {
     const query = params.toString();
     history.replaceState({ view }, '', LIQUIDATION_PATH + (query ? '?' + query : '') + location.hash);
   }
+  if (!isGatedView(view) && pendingAuth) {
+    hideLoginOverlay();
+    pendingAuth = null;
+  }
   setView(view, true);
 
   if (post) { openPost(post, true); return; }
@@ -8442,8 +8444,7 @@ async function loadGlossaryPage() {
   const list = $('glossary-list');
   if (list && !glossaryTerms.length) list.innerHTML = glossarySkeletonHtml();
   renderGlossaryStatic();
-  // Force retry when we previously failed (no loaded lang / empty after error).
-  await ensureGlossaryLoaded({ force: !glossaryTerms.length });
+  await ensureGlossaryLoaded();
   renderGlossaryPage();
 }
 
@@ -10165,8 +10166,8 @@ let liquidationAccount;
 async function loadLiquidationPage() {
   const body = $('calc-liquidation-body');
   try {
-    const { mountLiquidation } = await import('./liquidation-view.mjs?v=14');
-    if (currentView !== 'liquidation' || !isLoggedIn()) return;
+    const { mountLiquidation } = await import('./liquidation-view.mjs?v=15');
+    if (currentView !== 'liquidation') return;
     const owner = decodeJwt(getSession())?.sub ?? null;
     if (liquidationPage && liquidationAccount !== owner) resetLiquidationPage();
     liquidationAccount = owner;
@@ -10190,9 +10191,9 @@ function resetLiquidationPage() {
 window.addEventListener('storage', (event) => {
   if (event.key !== SESSION_KEY || !liquidationPage) return;
   const owner = decodeJwt(event.newValue)?.sub ?? null;
-  if (event.newValue && owner === liquidationAccount) return;
+  if (owner === liquidationAccount) return;
   resetLiquidationPage();
-  if (currentView === 'liquidation') setView('feed');
+  if (currentView === 'liquidation') loadLiquidationPage();
 });
 
 function openDcaCalculator() {
@@ -10581,7 +10582,7 @@ document.addEventListener('keydown', (e) => {
 });
 // Back/forward: re-derive the whole UI from the URL, so view + modal stay in step.
 window.addEventListener('popstate', syncFromUrl);
-document.querySelectorAll('#login-lang button, #guest-lang button').forEach((b) =>
+document.querySelectorAll('#guest-lang button').forEach((b) =>
   b.addEventListener('click', () => onLangChange(b.dataset.lang)));
 const loginClose = $('login-close');
 if (loginClose) loginClose.addEventListener('click', () => dismissLoginOverlay());
@@ -10609,8 +10610,7 @@ if (postLangClose) {
 // Register the service worker for app-shell/asset caching (push permission is separate).
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
 
-// Boot: Feed is public. Localhost may still exchange a dev secret for a real session
-// (lessons / glossary / simulators). Guests land on the feed, not the login screen.
+// Boot: Only the course requires a session. On localhost a dev secret can create one.
 (async () => {
   await maybeBootstrapDevSession();
   showApp();

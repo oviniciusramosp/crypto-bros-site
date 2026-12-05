@@ -1,0 +1,495 @@
+{
+  "terms": [
+    {
+      "id": "d73d5137-2930-4135-82b0-da487a14f80d",
+      "termo": "Airdrop",
+      "definicao": "Free distribution of cryptocurrencies to investors or supporters of related projects.",
+      "alt": [
+        "Airdrop",
+        "Airdrops"
+      ]
+    },
+    {
+      "id": "3bc2da8d-8134-810c-9c78-c9aaa8296022",
+      "termo": "Ali Martinez",
+      "definicao": "Independent crypto analyst focused on on-chain data and charts. Often cited by Cointelegraph. A person, not an institution.",
+      "alt": [
+        "Ali Charts",
+        "alicharts"
+      ]
+    },
+    {
+      "id": "b912eb47-63ff-41df-9252-44337d322ec5",
+      "termo": "Altcoin",
+      "definicao": "Any cryptocurrency other than Bitcoin.",
+      "alt": [
+        "Altcoin",
+        "Altcoins",
+        "Alts"
+      ]
+    },
+    {
+      "id": "a051ce06-97df-43a8-8672-0b9ca9ab5094",
+      "termo": "ATH (All-Time High)",
+      "definicao": "The highest value ever reached by a cryptocurrency.",
+      "alt": [
+        "All Time High",
+        "ATH"
+      ]
+    },
+    {
+      "id": "869ead24-e3de-455b-8069-00b9a132b6a9",
+      "termo": "ATL (All-Time Low)",
+      "definicao": "The lowest value ever reached by a cryptocurrency.",
+      "alt": [
+        "All Time Low",
+        "ATL"
+      ]
+    },
+    {
+      "id": "1bb0d455-8de9-4801-90cd-36c2944109e3",
+      "termo": "Bear Market",
+      "definicao": "A prolonged downtrend. The bear attacks from top to bottom, 'pushing' the market down.",
+      "alt": [
+        "Bear Market"
+      ]
+    },
+    {
+      "id": "6f87686e-63ac-475e-95af-0b9d6c0c9145",
+      "termo": "Bearish",
+      "definicao": "A bearish sentiment or downward trend.",
+      "alt": [
+        "Bearish"
+      ]
+    },
+    {
+      "id": "5157e51c-882b-432f-bea8-ecbd8cf18381",
+      "termo": "Blockchain",
+      "definicao": "A distributed ledger technology used to record cryptocurrency transactions immutably.",
+      "alt": [
+        "Blockchains",
+        "Blockchain"
+      ]
+    },
+    {
+      "id": "3702a0e1-799a-4b15-b270-f7a9398b7929",
+      "termo": "Bull Market",
+      "definicao": "A prolonged uptrend. The bull 'pushes' the market up.",
+      "alt": [
+        "Bull Market"
+      ]
+    },
+    {
+      "id": "09c67c22-c335-4ee9-a961-715dbc8abbc6",
+      "termo": "Bullish",
+      "definicao": "A bullish sentiment or upward trend.",
+      "alt": [
+        "Bullish"
+      ]
+    },
+    {
+      "id": "0f07fa37-8e08-47c4-8964-77a7d3f5b71e",
+      "termo": "Circulating Supply",
+      "definicao": "The number of coins already available for trading.",
+      "alt": [
+        "Circulating Supply"
+      ]
+    },
+    {
+      "id": "77031697-3929-44d6-b6f8-23b26110e32b",
+      "termo": "CME (Chicago Mercantile Exchange)",
+      "definicao": "The world's largest derivatives exchange, where Bitcoin futures are traded.",
+      "alt": [
+        "CME",
+        "Chicago Mercantile Exchange"
+      ]
+    },
+    {
+      "id": "8daa5edb-7ae4-458f-93a2-9341008f68f6",
+      "termo": "Copy Trade",
+      "definicao": "When you set up your account to copy the trades of a Lead Trader.",
+      "alt": [
+        "Copy Trade",
+        "Copy Trading"
+      ]
+    },
+    {
+      "id": "d349f39e-06b8-4cc7-b000-2745131260de",
+      "termo": "Cryptocurrency",
+      "definicao": "A digital currency that uses cryptography to ensure security in transactions and the creation of new units.",
+      "alt": [
+        "Cryptocurrency",
+        "Crypto"
+      ]
+    },
+    {
+      "id": "b2920aba-bda0-4fad-97f0-88a64cc00c2e",
+      "termo": "DApp (Decentralized App)",
+      "definicao": "An application that runs on a blockchain network, with decentralized functionalities.",
+      "alt": [
+        "DApp",
+        "Decentralized App"
+      ]
+    },
+    {
+      "id": "b37a345b-1676-48d1-ab1f-c6110562fe6e",
+      "termo": "Day Trade",
+      "definicao": "Buying and selling on the same day, taking advantage of quick price movements.",
+      "alt": [
+        "Day Trading",
+        "Day Trade"
+      ]
+    },
+    {
+      "id": "51e7fa77-ea9d-442b-88ea-2e4eb03f211f",
+      "termo": "DCA (Dollar-Cost Averaging)",
+      "definicao": "Investing a fixed amount regularly to reduce the impact of volatility. It can also be used to lower the average entry price.",
+      "alt": [
+        "DCA",
+        "Dollar-Cost-Averaging",
+        "Dollar Cost Averaging",
+        "Dollar Cost Average"
+      ]
+    },
+    {
+      "id": "3bc2da8d-8134-81d2-9410-e5205fa9cc6d",
+      "termo": "Deutsche Bank",
+      "definicao": "Germany's largest bank, headquartered in Frankfurt. One of Europe's major banks. In crypto, it appears via institutional research.",
+      "alt": [
+        "DB",
+        "Deutsche"
+      ]
+    },
+    {
+      "id": "4d1a0a5e-1cc0-401e-a3cf-58100972b9ee",
+      "termo": "Dovish",
+      "definicao": "A stance favoring low interest rates and economic stimulus. When the Fed is dovish, it's generally bullish for crypto.",
+      "alt": [
+        "Dovish"
+      ]
+    },
+    {
+      "id": "ecaffce4-ffad-4c55-bdf9-82f4a48a3c0e",
+      "termo": "EMA",
+      "definicao": "Exponential Moving Average. A technical indicator that gives more weight to recent prices, helping to identify trends.",
+      "alt": [
+        "EMA",
+        "EMAs",
+        "Moving Averages"
+      ]
+    },
+    {
+      "id": "3bc2da8d-8134-8165-a118-fb61099647b1",
+      "termo": "Escrow",
+      "definicao": "A third party (or a contract) holds the money or token until both sides fulfill the deal. Like a security deposit.",
+      "alt": [
+        "security deposit",
+        "escrow account"
+      ]
+    },
+    {
+      "id": "51a57fe6-f524-4adc-8174-334c39d5fd88",
+      "termo": "ETFs (Exchange Traded Fund)",
+      "definicao": "An investment that tracks the price of a cryptocurrency without you needing to buy it directly. It's a fund traded on the stock exchange, like a stock, through a brokerage.",
+      "alt": [
+        "ETF",
+        "ETFs",
+        "Exchange Traded Fund"
+      ]
+    },
+    {
+      "id": "c3f59bab-0c1e-4720-b10b-6f9c33c3672a",
+      "termo": "Exchanges",
+      "definicao": "Companies specialized in enabling crypto trading.",
+      "alt": [
+        "Exchanges",
+        "Exchange",
+        "Broker",
+        "Brokers"
+      ]
+    },
+    {
+      "id": "7af26463-a3e8-40ac-a9ed-a3a16ade24a8",
+      "termo": "FDV (Fully-Diluted Cap)",
+      "definicao": "The calculation of the current asset price multiplied by the total number of coins.",
+      "alt": [
+        "FDV",
+        "Fully-Diluted Cap"
+      ]
+    },
+    {
+      "id": "b9c02eac-7c57-4ce1-bb78-e1174e697f01",
+      "termo": "Fed (Federal Reserve)",
+      "definicao": "The U.S. central bank that sets interest rates and monetary policy. Its decisions impact the entire crypto market.",
+      "alt": [
+        "FED",
+        "Fed",
+        "Federal Reserve"
+      ]
+    },
+    {
+      "id": "21643244-de3d-4514-a18f-acb4b0e5254d",
+      "termo": "FOMC (Federal Open Market Committee)",
+      "definicao": "The Fed's committee that decides on interest rates. Meetings occur every 6 weeks.",
+      "alt": [
+        "FOMC"
+      ]
+    },
+    {
+      "id": "dcb09ee7-9764-40fb-b18d-8108e61e033e",
+      "termo": "FOMO (Fear of Missing Out)",
+      "definicao": "Fear of missing opportunities, leading to impulsive decisions.",
+      "alt": [
+        "FOMO",
+        "Fear of Missing Out"
+      ]
+    },
+    {
+      "id": "8a63db0c-dfd0-4cc3-9100-3a10c4b84600",
+      "termo": "FTX",
+      "definicao": "A cryptocurrency exchange that collapsed in 2022 after fraud by founder Sam Bankman-Fried. A historic market milestone.",
+      "alt": [
+        "FTX",
+        "FTX collapse"
+      ]
+    },
+    {
+      "id": "1d16c029-0868-4112-8f14-bd776496b4da",
+      "termo": "FUD (Fear, Uncertainty and Doubt)",
+      "definicao": "Fear, uncertainty, and doubt — usually caused by negative news.",
+      "alt": [
+        "FUD"
+      ]
+    },
+    {
+      "id": "3fdec8db-09af-48fa-acf8-89833cdf927f",
+      "termo": "Futures",
+      "definicao": "Contract-based trading. You trade the asset's price without owning it, and can use leverage to amplify gains (and losses).",
+      "alt": [
+        "Futures",
+        "Futures Market"
+      ]
+    },
+    {
+      "id": "ad30e6cd-061d-4b14-9ae6-841c89f1d487",
+      "termo": "GAP",
+      "definicao": "Price difference between the close of one period and the opening of the next. CME gaps (the world's largest derivatives exchange) tend to get filled.",
+      "alt": [
+        "Gap",
+        "Gaps",
+        "CME Gap",
+        "CME Gaps"
+      ]
+    },
+    {
+      "id": "22664133-891c-4526-8234-060515d7da8a",
+      "termo": "Gas (Ethereum)",
+      "definicao": "A unit of measurement for the amount of work needed to execute a transaction on the Ethereum network.",
+      "alt": [
+        "Gas"
+      ]
+    },
+    {
+      "id": "139beb9d-cc5c-4a70-862f-2944355ac304",
+      "termo": "Gas Price",
+      "definicao": "The gas fee price that users pay to execute transactions on networks like Ethereum.",
+      "alt": [
+        "Gas Fee"
+      ]
+    },
+    {
+      "id": "d82c9a26-9dcb-46f5-92b2-d1dfd376a285",
+      "termo": "HOLD (HODL)",
+      "definicao": "Holding cryptocurrencies for the long term, regardless of current price and volatility. A common strategy considered safer for beginners.",
+      "alt": [
+        "HOLD",
+        "HODL"
+      ]
+    },
+    {
+      "id": "c16d4882-4975-459b-86d3-7da91c3b6af5",
+      "termo": "ICO (Initial Coin Offering)",
+      "definicao": "Initial coin offering, a fundraising method for new cryptocurrency projects — similar to IPOs for companies on the stock exchange.",
+      "alt": [
+        "ICO",
+        "Initial Coin Offering"
+      ]
+    },
+    {
+      "id": "f8d1c655-6fa2-4f67-923c-741e1bf64608",
+      "termo": "Inject Liquidity",
+      "definicao": "When the central bank puts more money into circulation in the economy. Generally positive for risk assets like crypto.",
+      "alt": [
+        "Inject Liquidity",
+        "Liquidity Injection"
+      ]
+    },
+    {
+      "id": "597f199d-05b3-4418-b4ab-6e0ccf5b39b9",
+      "termo": "Institutional",
+      "definicao": "Large investors such as funds, banks, and companies. They move significant volumes and influence the market.",
+      "alt": [
+        "Institutional",
+        "Institutional Investor"
+      ]
+    },
+    {
+      "id": "58186c28-5897-4e51-ace5-f1d1746e72db",
+      "termo": "Interest Rate Cut",
+      "definicao": "A reduction of the interest rate by the central bank. Generally bullish for crypto, as it encourages risk investments.",
+      "alt": [
+        "Interest Rate Cut",
+        "Rate Cut"
+      ]
+    },
+    {
+      "id": "3bc2da8d-8134-8182-9100-e7d30c37dfbc",
+      "termo": "JPMorgan",
+      "definicao": "Largest U.S. bank, headquartered in New York. In crypto, it usually appears via research notes on ETFs and institutional allocation.",
+      "alt": [
+        "JPMorgan Chase",
+        "JPM",
+        "JP Morgan"
+      ]
+    },
+    {
+      "id": "12b9593b-4f33-4c63-b02b-de2fdd714109",
+      "termo": "Limit Order",
+      "definicao": "A buy or sell at a pre-defined price.",
+      "alt": [
+        "Limit Order"
+      ]
+    },
+    {
+      "id": "46d578e3-258d-4f28-85a3-6d07296f7fd8",
+      "termo": "Liquidation",
+      "definicao": "Forced closure of a leveraged position when the loss reaches the deposited margin limit.",
+      "alt": [
+        "Liquidation",
+        "Liquidations"
+      ]
+    },
+    {
+      "id": "1894ba23-55ef-496c-b224-db30035024b3",
+      "termo": "Liquidation Zone",
+      "definicao": "A price range where there are many leveraged positions. When the price reaches this zone, cascading liquidations can occur.",
+      "alt": [
+        "Liquidation Zone",
+        "Liquidation Region"
+      ]
+    },
+    {
+      "id": "0dd82448-d81c-472f-94bc-78add3f95aeb",
+      "termo": "Liquidity",
+      "definicao": "The ease of buying or selling an asset without significantly affecting its price. High liquidity = orders execute quickly with little impact.",
+      "alt": [
+        "Liquidity"
+      ]
+    },
+    {
+      "id": "6a141f66-0f71-4ba1-b7a9-066b54249513",
+      "termo": "Long",
+      "definicao": "Betting that the price will go up. If you're right, you profit from the difference.",
+      "alt": [
+        "Long"
+      ]
+    },
+    {
+      "id": "369a9e68-7110-4fbe-bb4a-407d84eae278",
+      "termo": "Macroeconomics",
+      "definicao": "The study of the economy as a whole: inflation, employment, GDP, interest rates. Directly affects the cryptocurrency market.",
+      "alt": [
+        "Macroeconomics"
+      ]
+    },
+    {
+      "id": "abb6722d-2744-4367-b273-c106b9759394",
+      "termo": "Market Cap (MCAP)",
+      "definicao": "The calculation of the current asset price multiplied by the number of circulating coins.",
+      "alt": [
+        "Market Cap",
+        "MCAP"
+      ]
+    },
+    {
+      "id": "3ab738ea-552b-4f9f-9f72-7f098e483e82",
+      "termo": "Market Order",
+      "definicao": "A buy or sell at the current market price.",
+      "alt": [
+        "Market Order"
+      ]
+    },
+    {
+      "id": "716b3ae8-eae0-4f61-9d56-964073d03964",
+      "termo": "Memecoin / Shitcoin",
+      "definicao": "A coin with no fundamentals, usually created as a joke. They can pump quickly with hype and dump hard afterwards.",
+      "alt": [
+        "Memecoin",
+        "Shitcoin"
+      ]
+    },
+    {
+      "id": "99f33b16-3294-486b-8547-72d464dfbebf",
+      "termo": "Mining",
+      "definicao": "The process of verifying and adding transactions to the blockchain. New cryptocurrency units are used to reward miners.",
+      "alt": [
+        "Mining",
+        "Mine",
+        "Miner"
+      ]
+    },
+    {
+      "id": "5b1362ea-fdf2-4465-92d4-81ffa2bcb3fd",
+      "termo": "On-chain Data",
+      "definicao": "Information recorded directly on the blockchain: whale movements, exchange flows, active addresses, etc.",
+      "alt": [
+        "On-chain Data",
+        "On-chain",
+        "On chain"
+      ]
+    },
+    {
+      "id": "3d183e51-a019-4fab-8efc-d90dc3585098",
+      "termo": "Order",
+      "definicao": "A buy or sell of a coin or contract.",
+      "alt": [
+        "Order",
+        "Orders"
+      ]
+    },
+    {
+      "id": "5522b104-489e-411f-b804-78ed8c213643",
+      "termo": "Overbought",
+      "definicao": "When the RSI is above 70. May indicate the asset is expensive or overbought.",
+      "alt": [
+        "Overbought"
+      ]
+    },
+    {
+      "id": "0d68cdff-e682-44cf-8770-6caabb28e97e",
+      "termo": "Oversold",
+      "definicao": "When the RSI is below 30. May indicate the asset is cheap or oversold.",
+      "alt": [
+        "Oversold"
+      ]
+    },
+    {
+      "id": "3bc2da8d-8134-8110-91d6-f718fc32f255",
+      "termo": "Santiment",
+      "definicao": "Company that analyzes on-chain data and social sentiment in crypto. Not an exchange or a bank.",
+      "alt": [
+        "Sanbase",
+        "SanAPI"
+      ]
+    },
+    {
+      "id": "3bc2da8d-8134-8185-82bf-f9a614f6a11e",
+      "termo": "Standard Chartered",
+      "definicao": "British bank, headquartered in London. In crypto news, what's cited is usually their research, typically Bitcoin price targets.",
+      "alt": [
+        "StanChart",
+        "Standard Chartered Bank"
+      ]
+    }
+  ]
+}

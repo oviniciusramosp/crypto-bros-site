@@ -28,22 +28,20 @@ const emptyPosition = () => ({
 });
 
 function openDraft(key, accountId) {
-  const scopedKey = accountId ? key + ':' + accountId : key;
+  const scopedKey = key + ':' + (accountId ?? 'guest');
   const store = (draft) => {
     const serialized = JSON.stringify(draft);
-    if (accountId) {
-      try {
-        localStorage.setItem(scopedKey, serialized);
-        try { sessionStorage.removeItem(scopedKey); } catch { /* Storage is optional. */ }
-        return;
-      } catch { /* Fall back to the current tab when local storage is unavailable. */ }
-    }
+    try {
+      localStorage.setItem(scopedKey, serialized);
+      try { sessionStorage.removeItem(scopedKey); } catch { /* Storage is optional. */ }
+      return;
+    } catch { /* Fall back to the current tab when local storage is unavailable. */ }
     try { sessionStorage.setItem(scopedKey, serialized); } catch { /* Storage is optional. */ }
   };
   let saved;
   let draft;
   try { saved = sessionStorage.getItem(scopedKey); } catch { /* Storage is optional. */ }
-  if (accountId && !saved) {
+  if (!saved) {
     try { saved = localStorage.getItem(scopedKey); } catch { /* Storage is optional. */ }
   }
   try {

@@ -4,7 +4,7 @@
 const STRINGS = {
   pt: {
     'header.title': 'Feed',
-    'login.subtitle': 'Entre para acessar Estudos, glossário e simuladores.',
+    'login.subtitle': 'Entre para acessar o Curso.',
     'login.accountUse': 'O login com o Google ajuda a evitar spam. Guardamos seu nome e e-mail para criar e identificar sua conta. Guardamos também o link da foto do Google para exibi-la no perfil.',
     'login.emailUse': 'Não usamos seu e-mail para rastrear sua navegação nem para enviar publicidade.',
     'login.error': 'Não foi possível entrar. Tente novamente.',
@@ -41,7 +41,7 @@ const STRINGS = {
     'share.copied': 'Link copiado',
     'link.appOnly': 'Essa página existe só no app Crypto Bros.',
     'view.feed': 'Feed',
-    'view.lessons': 'Estudos',
+    'view.lessons': 'Curso',
     'view.library': 'Biblioteca',
     // Biblioteca — indicações de livros com links de afiliado
     'library.title': 'Biblioteca',
@@ -57,7 +57,7 @@ const STRINGS = {
     'sidebar.nav': 'Navegação',
     'sidebar.collapse': 'Recolher menu',
     'sidebar.expand': 'Expandir menu',
-    'lessons.title': 'Estudos',
+    'lessons.title': 'Curso',
     'lessons.moduleLabel': 'MÓDULO {number} • {count} {word}',
     'lessons.moduleLabelExtra': 'MÓDULO EXTRA • {count} {word}',
     'lessons.lessonSingular': 'Aula',
@@ -320,7 +320,7 @@ const STRINGS = {
   },
   en: {
     'header.title': 'Feed',
-    'login.subtitle': 'Sign in to access Lessons, the glossary, and the simulators.',
+    'login.subtitle': 'Sign in to access the Course.',
     'login.accountUse': 'Google sign-in helps prevent spam. We store your name and email address to create and identify your account. We also store the link to your Google photo to display it in your profile.',
     'login.emailUse': 'We do not use your email to track your browsing or send you ads.',
     'login.error': "Couldn't sign in. Please try again.",
@@ -357,7 +357,7 @@ const STRINGS = {
     'share.copied': 'Link copied',
     'link.appOnly': 'That page is only in the Crypto Bros app.',
     'view.feed': 'Feed',
-    'view.lessons': 'Lessons',
+    'view.lessons': 'Course',
     'view.library': 'Library',
     'library.title': 'Library',
     'library.subtitle': 'The books I recommend for making sense of money, markets and Bitcoin.',
@@ -372,7 +372,7 @@ const STRINGS = {
     'sidebar.nav': 'Navigation',
     'sidebar.collapse': 'Collapse sidebar',
     'sidebar.expand': 'Expand sidebar',
-    'lessons.title': 'Lessons',
+    'lessons.title': 'Course',
     'lessons.moduleLabel': 'MODULE {number} • {count} {word}',
     'lessons.moduleLabelExtra': 'EXTRA MODULE • {count} {word}',
     'lessons.lessonSingular': 'Lesson',

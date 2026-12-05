@@ -1,0 +1,713 @@
+{
+  "terms": [
+    {
+      "id": "24f2da8d-8134-8014-ae31-c46e1085432b",
+      "termo": "Airdrop",
+      "definicao": "Distribuição gratuita de criptomoedas para investidores ou apoiadores de projetos relacionados.",
+      "alt": [
+        "Airdrop",
+        "Airdrops"
+      ]
+    },
+    {
+      "id": "3bc2da8d-8134-81fd-b4fa-f1f3a7fdd6e3",
+      "termo": "Ali Martinez",
+      "definicao": "Analista independente de cripto, focado em dados on-chain e gráfico. Costuma aparecer no Cointelegraph. Pessoa, não instituição.",
+      "alt": [
+        "Ali Charts",
+        "alicharts"
+      ]
+    },
+    {
+      "id": "24f2da8d-8134-808f-af54-fc2ad27a06c7",
+      "termo": "Altcoin",
+      "definicao": "Toda criptomoeda que não seja o Bitcoin.",
+      "alt": [
+        "Altcoin",
+        "Altcoins",
+        "Alts"
+      ]
+    },
+    {
+      "id": "24f2da8d-8134-80e8-86b7-c87b5c876178",
+      "termo": "ATH (All-Time High)",
+      "definicao": "Maior valor já alcançado por uma criptomoeda.",
+      "alt": [
+        "All Time High",
+        "ATH"
+      ]
+    },
+    {
+      "id": "24f2da8d-8134-80fb-accb-ca6eb75cb8ee",
+      "termo": "ATL (All-Time Low)",
+      "definicao": "Menor valor já alcançado por uma criptomoeda.",
+      "alt": [
+        "All Time Low",
+        "ATL"
+      ]
+    },
+    {
+      "id": "24f2da8d-8134-8099-97df-ddadafac2bf4",
+      "termo": "Bear Market",
+      "definicao": "Tendência de queda prolongada. O urso ataca de cima para baixo, \"empurrando\" o mercado para queda.",
+      "alt": [
+        "Bear Market"
+      ]
+    },
+    {
+      "id": "24f2da8d-8134-807c-872d-d04c11c5edaa",
+      "termo": "Bearish",
+      "definicao": "Sentimento ou tendência de baixa.",
+      "alt": [
+        "Bearish"
+      ]
+    },
+    {
+      "id": "2ab2da8d-8134-80bb-b742-de7eaf2b4aae",
+      "termo": "Blockchain",
+      "definicao": "Tecnologia de registro distribuído, usada para registrar transações de criptomoedas de forma imutável.",
+      "alt": [
+        "Blockchains",
+        "Blockchain"
+      ]
+    },
+    {
+      "id": "24f2da8d-8134-80f6-b99c-dd99f7492176",
+      "termo": "Bull Market",
+      "definicao": "Tendência de alta prolongada. O touro \"empurra\" o mercado pra cima.",
+      "alt": [
+        "Bull Market"
+      ]
+    },
+    {
+      "id": "24f2da8d-8134-8084-9bd4-d98d9b62d10e",
+      "termo": "Bullish",
+      "definicao": "Sentimento ou tendência de alta.",
+      "alt": [
+        "Bullish"
+      ]
+    },
+    {
+      "id": "2ab2da8d-8134-80af-bf2f-def12e620f34",
+      "termo": "Chave Privada",
+      "definicao": "Código secreto que permite o acesso e a movimentação de criptomoedas em uma carteira.",
+      "alt": [
+        "Chave Privada"
+      ]
+    },
+    {
+      "id": "2ab2da8d-8134-803f-9a9a-f2aab5e011d2",
+      "termo": "Chave Pública",
+      "definicao": "Endereço público usado para receber criptomoedas e associado à chave privada da carteira.",
+      "alt": [
+        "Chave Pública",
+        "Chave publica"
+      ]
+    },
+    {
+      "id": "2602da8d-8134-80c0-9ca8-e9e125356b30",
+      "termo": "Circulating Supply",
+      "definicao": "É a quantidade de moedas que já estão disponíveis para negociações",
+      "alt": [
+        "Circulating Supply"
+      ]
+    },
+    {
+      "id": "2f92da8d-8134-8086-8ace-e44eef9a5823",
+      "termo": "CME (Chicago Mercantile Exchange)",
+      "definicao": "Maior bolsa de derivativos do mundo, onde são negociados futuros de Bitcoin.",
+      "alt": [
+        "CME",
+        "Chicago Mercantile Exchange"
+      ]
+    },
+    {
+      "id": "24f2da8d-8134-8036-bb14-fb8bd02b7773",
+      "termo": "Copy Trade",
+      "definicao": "Quando você configura a sua conta para copiar os trades de um Lead Trader.",
+      "alt": [
+        "Copy Trade",
+        "Copy Trading"
+      ]
+    },
+    {
+      "id": "2502da8d-8134-80d5-a875-ed05a377ce34",
+      "termo": "Corretoras (Exchange)",
+      "definicao": "Empresas especializadas em permitir a negociação de criptos.",
+      "alt": [
+        "Corretoras",
+        "Corretora",
+        "Exchange",
+        "Exchanges"
+      ]
+    },
+    {
+      "id": "2f82da8d-8134-80d0-9e03-d2161a2ed4f0",
+      "termo": "Corte de Juros",
+      "definicao": "Redução da taxa de juros pelo banco central. Geralmente bullish para cripto, pois incentiva investimentos de risco.",
+      "alt": [
+        "corte de juros",
+        "corte no juros",
+        "juros cortados"
+      ]
+    },
+    {
+      "id": "2ab2da8d-8134-806e-9fe9-fa65064f42f2",
+      "termo": "Criptomoeda",
+      "definicao": "Moeda digital que utiliza criptografia para garantir segurança em transações e criação de novas unidades.",
+      "alt": [
+        "Criptomoeda",
+        "Cripto"
+      ]
+    },
+    {
+      "id": "2ff2da8d-8134-80d0-b78e-dea148c88623",
+      "termo": "Dados on-chain",
+      "definicao": "Informações registradas diretamente na blockchain: movimentação de baleias, fluxo de exchanges, endereços ativos etc.",
+      "alt": [
+        "Dados on-chain",
+        "on-chain",
+        "on chain",
+        "dados on chain"
+      ]
+    },
+    {
+      "id": "2ab2da8d-8134-80d6-9550-d52f1f3c9174",
+      "termo": "DApp (Decentralized App)",
+      "definicao": "Aplicativo que é executado em uma rede de blockchain, com funcionalidades descentralizadas.",
+      "alt": [
+        "DApp",
+        "Decentralized App"
+      ]
+    },
+    {
+      "id": "24f2da8d-8134-80ad-9f6b-c57e080ebbbe",
+      "termo": "Day Trade",
+      "definicao": "Comprar e vender no mesmo dia, aproveitando movimentos rápidos de preço.",
+      "alt": [
+        "Day Trading",
+        "Day Trade"
+      ]
+    },
+    {
+      "id": "24f2da8d-8134-80d7-a3e7-f78281b98572",
+      "termo": "DCA (Dollar-Cost Averaging)",
+      "definicao": "Investir uma quantia fixa regularmente para reduzir o impacto da volatilidade. Também pode ser usado para diminuir o preço médio de entrada.",
+      "alt": [
+        "DCA",
+        "Dollar-Cost-Averaging",
+        "Dollar Cost Averaging",
+        "Dollar Cost Average"
+      ]
+    },
+    {
+      "id": "3bc2da8d-8134-8193-8396-d3c8b3793b64",
+      "termo": "Deutsche Bank",
+      "definicao": "Maior banco da Alemanha, sede em Frankfurt. Um dos grandes da Europa. Em cripto, aparece via pesquisa institucional.",
+      "alt": [
+        "DB",
+        "Deutsche"
+      ]
+    },
+    {
+      "id": "2f82da8d-8134-804b-b73c-f1de8c395f38",
+      "termo": "dovish",
+      "definicao": "Postura favorável a juros baixos e estímulos econômicos. Quando o Fed está dovish, geralmente é bullish para cripto.",
+      "alt": [
+        "dovish"
+      ]
+    },
+    {
+      "id": "2f82da8d-8134-800d-abce-d09a2945f2f3",
+      "termo": "EMA",
+      "definicao": "Média Móvel Exponencial. Indicador técnico que dá mais peso aos preços recentes, ajudando a identificar tendências.",
+      "alt": [
+        "EMA",
+        "EMAs",
+        "Médias",
+        "Médias Móveis"
+      ]
+    },
+    {
+      "id": "3bc2da8d-8134-810d-b786-d12aac8e60e1",
+      "termo": "Escrow",
+      "definicao": "Um terceiro (ou um contrato) segura o dinheiro ou o token até as duas partes cumprirem o combinado. Tipo um depósito em garantia.",
+      "alt": [
+        "depósito em garantia",
+        "conta-caução"
+      ]
+    },
+    {
+      "id": "2502da8d-8134-8045-803c-f1ec46d527df",
+      "termo": "ETFs (Exchange Traded Fund)",
+      "definicao": "É um investimento que segue o preço de uma criptomoeda sem você precisar comprá-la diretamente. É um fundo negociado na bolsa, como uma ação, por meio de uma corretora.",
+      "alt": [
+        "ETF",
+        "ETFs",
+        "Exchange Traded Fund"
+      ]
+    },
+    {
+      "id": "25f2da8d-8134-800c-9167-efb75293cf68",
+      "termo": "FDV (Fully-Dilluted Cap)",
+      "definicao": "É o cálculo do preço atual do ativo multiplicado pelo número total de moedas",
+      "alt": [
+        "FDV",
+        "Fully-Dilluted Cap)"
+      ]
+    },
+    {
+      "id": "2f82da8d-8134-8034-b440-e214244901ba",
+      "termo": "Fed (Federal Reserve)",
+      "definicao": "Banco central dos EUA que define taxas de juros e política monetária. Suas decisões impactam todo o mercado cripto.",
+      "alt": [
+        "FED",
+        "fed",
+        "federal reserve"
+      ]
+    },
+    {
+      "id": "2f82da8d-8134-8061-97dc-c1686d38ca6b",
+      "termo": "FOMC (Federal Open Market Committee)",
+      "definicao": "Comitê do Fed que decide sobre taxas de juros. Reuniões acontecem a cada 6 semanas.",
+      "alt": [
+        "FOMC"
+      ]
+    },
+    {
+      "id": "24f2da8d-8134-80af-b533-e5d7fed5dcd9",
+      "termo": "FOMO (Fear of Missing Out)",
+      "definicao": "Medo de perder oportunidades, levando a decisões impulsivas.",
+      "alt": [
+        "FOMO",
+        "Fear of Missing Out"
+      ]
+    },
+    {
+      "id": "2ff2da8d-8134-80bf-85ce-ebd73464bc69",
+      "termo": "FTX",
+      "definicao": "Exchange de criptomoedas que colapsou em 2022 após fraude do fundador Sam Bankman-Fried. Marco histórico do mercado.",
+      "alt": [
+        "FTX",
+        "colapso da FTX"
+      ]
+    },
+    {
+      "id": "24f2da8d-8134-806e-bb6c-f3dac5e0c412",
+      "termo": "FUD (Fear, Uncertainty and Doubt)",
+      "definicao": "Medo, incerteza e dúvida — geralmente causados por notícias negativas.",
+      "alt": [
+        "FUD"
+      ]
+    },
+    {
+      "id": "24f2da8d-8134-80f9-b192-f8fa8a623042",
+      "termo": "Futuros",
+      "definicao": "Negociação baseada em contratos. Você opera o preço do ativo sem possuí-lo, podendo usar alavancagem para amplificar ganhos (e perdas).",
+      "alt": [
+        "Mercado Futuros",
+        "Futuros"
+      ]
+    },
+    {
+      "id": "2f92da8d-8134-80e2-a266-c630359c2342",
+      "termo": "GAP",
+      "definicao": "Diferença de preço entre o fechamento de um período e a abertura do próximo. Gaps da CME (maior bolsa de derivativos do mundo) costumam ser preenchidos.",
+      "alt": [
+        "gap",
+        "gaps",
+        "gap na CME",
+        "gap da CME",
+        "gaps da CME",
+        "gaps na CME"
+      ]
+    },
+    {
+      "id": "2ab2da8d-8134-8023-b70f-f3e00e4e549a",
+      "termo": "Gas (Ethereum)",
+      "definicao": "Unidade de medida para a quantidade de trabalho necessária para executar uma transação na rede Ethereum.",
+      "alt": [
+        "Gas"
+      ]
+    },
+    {
+      "id": "2ab2da8d-8134-806f-a56a-dfa1b623e380",
+      "termo": "Gas Price",
+      "definicao": "O preço da taxa de gás, que os usuários pagam para executar transações em redes como Ethereum.",
+      "alt": [
+        "Taxa de Gas"
+      ]
+    },
+    {
+      "id": "24f2da8d-8134-8059-9d5c-e22a1b5fada6",
+      "termo": "HOLD (HODL)",
+      "definicao": "Manter criptomoedas visando o longo prazo, independentemente do preço e da volatilidade atual. Estratégia comum e considerada mais segura para iniciantes.",
+      "alt": [
+        "HOLD",
+        "HODL"
+      ]
+    },
+    {
+      "id": "2ab2da8d-8134-8034-a536-e6375223d122",
+      "termo": "ICO (Initial Coin Offering)",
+      "definicao": "Oferta inicial de moedas, uma forma de captação de recursos para novos projetos de criptomoedas - Semelhante aos IPOs de empresas na bolsa.",
+      "alt": [
+        "ICO",
+        "Initial Coin Offering"
+      ]
+    },
+    {
+      "id": "2f82da8d-8134-80e8-96d6-ff48091f0771",
+      "termo": "Injetar Liquidez",
+      "definicao": "Quando o banco central coloca mais dinheiro em circulação na economia. Geralmente positivo para ativos de risco como cripto.",
+      "alt": [
+        "injetar liquidez",
+        "colocar liquidez"
+      ]
+    },
+    {
+      "id": "2f82da8d-8134-80c6-a3c5-efbdfeb7fa07",
+      "termo": "Institucional",
+      "definicao": "Grandes investidores como fundos, bancos e empresas. Movimentam volumes significativos e influenciam o mercado.",
+      "alt": [
+        "institucional"
+      ]
+    },
+    {
+      "id": "3bc2da8d-8134-815c-8171-e97a80a300a1",
+      "termo": "JPMorgan",
+      "definicao": "Maior banco dos EUA, sede em Nova York. Em cripto, aparece via notas de pesquisa sobre ETF e alocação institucional.",
+      "alt": [
+        "JPMorgan Chase",
+        "JPM",
+        "JP Morgan"
+      ]
+    },
+    {
+      "id": "2f82da8d-8134-8093-8bcb-e52ded07a106",
+      "termo": "Liquidação",
+      "definicao": "Fechamento forçado de uma posição alavancada quando o prejuízo atinge o limite da margem depositada.",
+      "alt": [
+        "liquidação",
+        "liquidações"
+      ]
+    },
+    {
+      "id": "2f82da8d-8134-802c-b78a-f9cb905023db",
+      "termo": "Liquidez",
+      "definicao": "Facilidade de comprar ou vender um ativo sem afetar muito seu preço. Alta liquidez = ordens executam rápido e com pouco impacto.",
+      "alt": [
+        "liquidez"
+      ]
+    },
+    {
+      "id": "24f2da8d-8134-80e8-9bd7-d30bd78c01e7",
+      "termo": "Long",
+      "definicao": "Apostar que o preço vai subir. Se acertar, você lucra com a diferença.",
+      "alt": [
+        "Long"
+      ]
+    },
+    {
+      "id": "2f82da8d-8134-8039-9025-d8dbea487e82",
+      "termo": "Macroeconomia",
+      "definicao": "Estudo da economia como um todo: inflação, emprego, PIB, juros. Afeta diretamente o mercado de criptomoedas.",
+      "alt": [
+        "macroeconomia"
+      ]
+    },
+    {
+      "id": "25f2da8d-8134-800d-9ede-d72ca185be69",
+      "termo": "Market Cap (MCAP)",
+      "definicao": "É o cálculo do preço atual do ativo multiplicado pelo número de moedas circulantes",
+      "alt": [
+        "Market Cap",
+        "MCAP"
+      ]
+    },
+    {
+      "id": "24f2da8d-8134-80b0-aef3-ed34e8bf25cc",
+      "termo": "Memecoin / Shitcoin",
+      "definicao": "Moeda sem fundamento, geralmente criada como piada. Podem subir rápido com hype e cair com força depois",
+      "alt": [
+        "Memecoin",
+        "Shitcoin"
+      ]
+    },
+    {
+      "id": "2ab2da8d-8134-8047-a03a-ea59a343268e",
+      "termo": "Mineração",
+      "definicao": "Processo de verificar e adicionar transações à blockchain. Novas unidades de criptomoedas são usadas para recompensar os mineradores.",
+      "alt": [
+        "Minerar",
+        "Mineração"
+      ]
+    },
+    {
+      "id": "24f2da8d-8134-8072-b42d-c3249bd7f819",
+      "termo": "Ordem",
+      "definicao": "Compra ou venda de uma moeda ou contrato.",
+      "alt": [
+        "Ordem"
+      ]
+    },
+    {
+      "id": "24f2da8d-8134-80bd-9912-e51e862bbed8",
+      "termo": "Ordem Limite",
+      "definicao": "Compra ou venda em um preço pré-definido.",
+      "alt": [
+        "Ordem Limite",
+        "Ordem Limit",
+        "Limit Order"
+      ]
+    },
+    {
+      "id": "24f2da8d-8134-80c2-b8de-faae7a811cf4",
+      "termo": "Ordem à Mercado",
+      "definicao": "Compra ou venda com o preço do momento da ordem.",
+      "alt": [
+        "Odem à Mercado"
+      ]
+    },
+    {
+      "id": "24f2da8d-8134-8078-9a86-e0e1e0b16385",
+      "termo": "Overbought (Sobrecompra)",
+      "definicao": "Quando o RSI está acima de 70. Pode indicar que o ativo está caro ou comprado demais.",
+      "alt": [
+        "Sobrecompra",
+        "Sobrecomprado",
+        "Sobrecomprada",
+        "Overbought"
+      ]
+    },
+    {
+      "id": "24f2da8d-8134-8023-806a-eeadfec1ccc7",
+      "termo": "Oversold (Sobrevenda)",
+      "definicao": "Quando o RSI está abaixo de 30. Pode indicar que o ativo está barato ou pressionado demais pelas vendas.",
+      "alt": [
+        "Sobrevenda",
+        "Sobrevendida",
+        "Sobrevendido",
+        "Oversold"
+      ]
+    },
+    {
+      "id": "24f2da8d-8134-8031-827c-d125288a8ab2",
+      "termo": "Position Trade",
+      "definicao": "Operações que duram semanas ou meses, aproveitando grandes movimentos de mercado.",
+      "alt": [
+        "Position Trade",
+        "Position"
+      ]
+    },
+    {
+      "id": "2ab2da8d-8134-8094-9c33-db8b395d4324",
+      "termo": "Pump and Dump",
+      "definicao": "Prática de inflar artificialmente o preço de uma criptomoeda e depois vender rapidamente para obter lucro.",
+      "alt": [
+        "Pump & Dump",
+        "Pump and Dump"
+      ]
+    },
+    {
+      "id": "2f82da8d-8134-802c-a856-c04a463d3999",
+      "termo": "QE (Quantitative Easing)",
+      "definicao": "Política do banco central de injetar dinheiro na economia comprando ativos. Geralmente positivo para cripto.",
+      "alt": [
+        "Quantitative Easing",
+        "QE"
+      ]
+    },
+    {
+      "id": "2f82da8d-8134-80fc-9f47-c568861ae43f",
+      "termo": "QT (Quantitative Tightening)",
+      "definicao": "Oposto do QE - o banco central retira dinheiro da economia. Geralmente bearish para cripto.",
+      "alt": [
+        "QT",
+        "Quantitative Tightening"
+      ]
+    },
+    {
+      "id": "2f82da8d-8134-80ad-86f3-e539f2833329",
+      "termo": "Rally",
+      "definicao": "Movimento rápido e forte de alta nos preços, geralmente com grande volume de negociação.",
+      "alt": [
+        "Rally",
+        "Rally de alta"
+      ]
+    },
+    {
+      "id": "2ff2da8d-8134-80e3-8d4e-c26e3cc895a4",
+      "termo": "Reteste",
+      "definicao": "Quando o preço volta a testar um nível de suporte ou resistência que já foi rompido anteriormente.",
+      "alt": [
+        "retestou",
+        "reteste",
+        "retestar"
+      ]
+    },
+    {
+      "id": "2f82da8d-8134-808d-97c4-c2b23b544be9",
+      "termo": "RSI (Relative Strength Index)",
+      "definicao": "Indicador que mede força de compra/venda. Acima de 70 = sobrecompra; abaixo de 30 = sobrevenda.",
+      "alt": [
+        "RSI",
+        "Relative Strength Index",
+        "índice de força relativa"
+      ]
+    },
+    {
+      "id": "3bc2da8d-8134-81d1-bcbe-cf6ad4c38f11",
+      "termo": "Santiment",
+      "definicao": "Empresa que analisa dados on-chain e o humor das redes em cripto. Não é exchange nem banco.",
+      "alt": [
+        "Sanbase",
+        "SanAPI"
+      ]
+    },
+    {
+      "id": "2ab2da8d-8134-80ad-b693-f130e081a167",
+      "termo": "Satoshis",
+      "definicao": "A menor unidade (fração) do Bitcoin, equivalente a 0,00000001 BTC.",
+      "alt": [
+        "satoshis",
+        "Satoshis"
+      ]
+    },
+    {
+      "id": "24f2da8d-8134-800d-8038-d71bf172978a",
+      "termo": "Scalping Trade",
+      "definicao": "Estratégia de curtíssimo prazo com várias operações no mesmo dia. Cada trade dura segundos ou minutos.",
+      "alt": [
+        "Scalping",
+        "Scalper",
+        "Scalping Trade"
+      ]
+    },
+    {
+      "id": "24f2da8d-8134-801b-9a72-df0bcdabc169",
+      "termo": "Short",
+      "definicao": "Apostar que o preço vai cair. Se acertar, você também lucra com a diferença.",
+      "alt": [
+        "Short"
+      ]
+    },
+    {
+      "id": "24f2da8d-8134-807a-ae2e-c2f4213dfd94",
+      "termo": "Spot",
+      "definicao": "Compra direta da criptomoeda, que fica na sua carteira. Você é dono da moeda.",
+      "alt": [
+        "Mercado à vista"
+      ]
+    },
+    {
+      "id": "24f2da8d-8134-80e8-81ea-cdd461f3caf3",
+      "termo": "Stablecoin",
+      "definicao": "Moeda digital com valor estável, geralmente atrelada ao dólar. Exemplos: USDC, USDT.",
+      "alt": [
+        "Stablecoin",
+        "stablecoins",
+        "stable"
+      ]
+    },
+    {
+      "id": "2ab2da8d-8134-8005-b029-e5a0084f0226",
+      "termo": "Staking",
+      "definicao": "Processo de manter criptomoedas em uma carteira específica para apoiar a segurança e as operações da blockchain.",
+      "alt": [
+        "staking"
+      ]
+    },
+    {
+      "id": "3bc2da8d-8134-810b-92d5-e98f970c4c09",
+      "termo": "Standard Chartered",
+      "definicao": "Banco britânico, sede em Londres. Em cripto, o que circula é a pesquisa deles, em geral projeções de preço do Bitcoin.",
+      "alt": [
+        "StanChart",
+        "banco Standard Chartered"
+      ]
+    },
+    {
+      "id": "24f2da8d-8134-8020-bd76-c6c65420f0a1",
+      "termo": "Stop Gain",
+      "definicao": "Quando o Stop Loss é posicionado para proteger parte do lucro.",
+      "alt": [
+        "stop gain",
+        "SG"
+      ]
+    },
+    {
+      "id": "24f2da8d-8134-8070-8a5c-e4b0658fdfb5",
+      "termo": "Stop Loss",
+      "definicao": "Ordem automática de venda para limitar o prejuízo ou proteger parte do lucro.",
+      "alt": [
+        "Stop Loss",
+        "SL"
+      ]
+    },
+    {
+      "id": "24f2da8d-8134-800a-8fe1-eb0c9fef1a1c",
+      "termo": "Swing Trade",
+      "definicao": "Operações de médio prazo que duram dias ou semanas, aproveitando oscilações mais curtas.",
+      "alt": [
+        "Swing Trade",
+        "Swing"
+      ]
+    },
+    {
+      "id": "24f2da8d-8134-8011-8fcf-cfc3b6bd2791",
+      "termo": "Take Profit",
+      "definicao": "Realização de uma ordem quando a moeda atinge um alvo de lucro.",
+      "alt": [
+        "Take Profit",
+        "TP"
+      ]
+    },
+    {
+      "id": "2f82da8d-8134-80ec-87ec-cf9f92633718",
+      "termo": "Token",
+      "definicao": "Ativo digital criado em uma blockchain existente. Diferente de uma moeda nativa, tokens rodam em cima de outras redes.",
+      "alt": [
+        "Token",
+        "tokens"
+      ]
+    },
+    {
+      "id": "2602da8d-8134-80f9-82e3-f90e6dc1f2bf",
+      "termo": "Total Supply",
+      "definicao": "É a soma das moedas que estão em circulação com as moedas que ainda serão disponibilizadas",
+      "alt": [
+        "Total Supply",
+        "Supply"
+      ]
+    },
+    {
+      "id": "24f2da8d-8134-804a-82ae-f7242f0abf47",
+      "termo": "Wallet (Carteira)",
+      "definicao": "Aplicativo ou dispositivo físico usado para armazenar criptomoedas com segurança.",
+      "alt": [
+        "Wallet",
+        "Carteira"
+      ]
+    },
+    {
+      "id": "24f2da8d-8134-80cc-9f60-f76ca52c4cf1",
+      "termo": "Whale (Baleia)",
+      "definicao": "Pessoa ou entidade que possui grande quantidade de uma cripto e pode influenciar o mercado com suas ações.",
+      "alt": [
+        "Whale",
+        "Baleia",
+        "Baleias"
+      ]
+    },
+    {
+      "id": "2f82da8d-8134-806d-80b1-fcf92d9acd56",
+      "termo": "Zona de Liquidação",
+      "definicao": "Faixa de preço onde há muitas posições alavancadas. Quando o preço atinge essa zona, pode haver liquidações em cascata.",
+      "alt": [
+        "Zona de liquidação",
+        "região de liquidação"
+      ]
+    }
+  ]
+}

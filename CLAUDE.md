@@ -9,7 +9,7 @@
 
 ## O que é este repo
 
-Site estático de **crypto-bros.com** — Feed **público**; Estudos, glossário e simuladores gated por login Google. Paridade visual com o Feed do app.
+Site estático de **crypto-bros.com**. Feed, biblioteca e ferramentas são públicos. O Curso exige login com Google. Paridade visual com o Feed do app.
 
 **Sem build step.** HTML/CSS/JS vanilla servido direto pelo GitHub Pages (`.github/workflows/deploy-site.yml` publica a raiz do repo a cada push na `main`).
 
@@ -42,6 +42,8 @@ Repo é **público** porque o GitHub Pages no plano Free exige repo público —
 | `GET /web/fng`              | Fear & Greed (proxy alternative.me — CORS)          |
 | `GET /web/poly`             | Polymarket (`?slug=` / `?url=`) — séries por outcome |
 
+O Glossário público usa a exportação bilíngue em `data/glossary/`. O site pode consultar a versão do Worker quando há uma sessão.
+
 **Precisa de um dado novo, ou mudar o shape de um existente?** A mudança é em **`crypto-bros-api`** primeiro (`wrangler deploy`), e só depois aqui. Não tente contornar no cliente.
 
 ## Design system
@@ -70,7 +72,7 @@ Os tokens são **espelhados à mão** de `crypto-bros-app/src/theme/*`. **O app 
 python3 -m http.server 5173   # → http://localhost:5173
 ```
 
-O Feed é público (Worker `/web/feed` + `/web/post`). Em localhost, `dev-config.js` ainda pode trocar um secret por sessão via `/auth/dev` para abrir Estudos/glossário/simuladores. Sem sessão, essas views abrem o overlay de login.
+Em localhost, `dev-config.js` pode trocar um secret por sessão via `/auth/dev` para abrir o Curso. Sem sessão, o Curso abre o overlay de login.
 
 ## Biblioteca (`?view=library`)
 
