@@ -15,6 +15,9 @@ const THEME_KEY = 'cb-theme'; // 'light' | 'dark' | absent(=system)
 const AVATAR_KEY = 'cb-avatar';
 const NAME_KEY = 'cb-name';
 const EMAIL_KEY = 'cb-email';
+const LIQUIDATION_PATH = '/calculadora-de-liquidacao/';
+const isLiquidationPath = (path = location.pathname) =>
+  path === LIQUIDATION_PATH || path === LIQUIDATION_PATH.slice(0, -1) || path === LIQUIDATION_PATH + 'index.html';
 const LIQUIDATION_DRAFT_KEY = 'cb-liquidation-draft';
 const READING_SETTINGS_KEY = 'cb-reading-settings';
 const HISTORY_PAGE_SIZE = 5;
@@ -918,7 +921,7 @@ function dismissLoginOverlay() {
   currentLessonId = null;
   closeLessonPanel();
   const params = new URLSearchParams(location.search);
-  if (isGatedView(currentView) || isGatedView(params.get('view')) || params.get('lesson')) {
+  if (isGatedView(currentView) || isGatedView(params.get('view')) || params.get('lesson') || isLiquidationPath()) {
     history.replaceState({ view: 'feed' }, '', viewUrl('feed'));
     if (isGatedView(currentView)) setView('feed', true);
   }
@@ -6482,7 +6485,8 @@ function parseInternalHref(href) {
         if (id) return { kind: 'page', id };
       }
     }
-    if ((lower === '/' || lower === '/index.html') && new URLSearchParams(search).get('view') === 'liquidation') {
+    if (isLiquidationPath(lower) ||
+        ((lower === '/' || lower === '/index.html') && new URLSearchParams(search).get('view') === 'liquidation')) {
       return { kind: 'view', view: 'liquidation' };
     }
     if (INTERNAL_VIEW_ROUTES[lower]) return { kind: 'view', view: INTERNAL_VIEW_ROUTES[lower] };
@@ -7966,13 +7970,9 @@ let displayedView = 'feed';
 let viewFadeToken = 0;
 
 function viewUrl(view) {
-  if (view === 'lessons') return '?view=lessons';
-  if (view === 'library') return '?view=library';
-  if (view === 'glossary') return '?view=glossary';
-  if (view === 'dca') return '?view=dca';
-  if (view === 'pos') return '?view=pos';
-  if (view === 'liquidation') return '?view=liquidation';
-  return location.pathname;
+  if (view === 'liquidation') return LIQUIDATION_PATH;
+  const path = isLiquidationPath() ? '/' : location.pathname;
+  return view === 'feed' ? path : path + '?view=' + view;
 }
 
 function viewNode(view) {
@@ -8058,6 +8058,7 @@ function setView(view, fromPop) {
   const samePainted = fromPainted === view;
 
   currentView = view;
+  document.title = view === 'liquidation' ? I18N.t('liquidation.title') + ' | Crypto Bros' : 'Crypto Bros';
 
   syncNavActive(view);
   closeSidebarDrawer(); // phone/tablet: close overlay after a nav choice
@@ -8116,7 +8117,12 @@ function syncFromUrl() {
   else if (viewParam === 'glossary') view = 'glossary';
   else if (viewParam === 'dca') view = 'dca';
   else if (viewParam === 'pos') view = 'pos';
-  else if (viewParam === 'liquidation') view = 'liquidation';
+  else if (viewParam === 'liquidation' || isLiquidationPath()) view = 'liquidation';
+  if (view === 'liquidation' && viewParam === 'liquidation' && !post && !lesson) {
+    params.delete('view');
+    const query = params.toString();
+    history.replaceState({ view }, '', LIQUIDATION_PATH + (query ? '?' + query : '') + location.hash);
+  }
   setView(view, true);
 
   if (post) { openPost(post, true); return; }
@@ -10158,7 +10164,7 @@ let liquidationAccount;
 async function loadLiquidationPage() {
   const body = $('calc-liquidation-body');
   try {
-    const { mountLiquidation } = await import('./liquidation-view.mjs?v=9');
+    const { mountLiquidation } = await import('./liquidation-view.mjs?v=10');
     if (currentView !== 'liquidation' || !isLoggedIn()) return;
     const owner = decodeJwt(getSession())?.sub ?? null;
     if (liquidationPage && liquidationAccount !== owner) resetLiquidationPage();

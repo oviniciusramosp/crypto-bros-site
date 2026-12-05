@@ -3777,7 +3777,7 @@ body.modal-open {
 }
 .liq-card + .liq-card { margin-top: 0; }
 .liq-card { min-width: 0; }
-.liq-card h2, .liq-section-heading h2, .liq-position__title, .liq-method summary {
+.liq-card h2, .liq-section-heading h2, .liq-position__title, .liq-expandable__summary {
   font-size: 16px;
   font-weight: 650;
   line-height: 24px;
@@ -3793,7 +3793,7 @@ body.modal-open {
   gap: 8px;
 }
 .liq-section-heading { margin-bottom: 8px; }
-.liq-position__summary {
+:is(.liq-position__summary, .liq-expandable__summary) {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -3802,8 +3802,8 @@ body.modal-open {
   list-style: none;
   cursor: pointer;
 }
-.liq-position__summary::-webkit-details-marker { display: none; }
-.liq-position__summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 8px; }
+:is(.liq-position__summary, .liq-expandable__summary)::-webkit-details-marker { display: none; }
+:is(.liq-position__summary, .liq-expandable__summary):focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 8px; }
 .liq-position__identity { display: flex; gap: 8px; align-items: center; min-width: 0; }
 .liq-coin {
   display: grid;
@@ -3826,18 +3826,18 @@ body.modal-open {
   color: var(--text-secondary);
   transition: transform 240ms cubic-bezier(.34, 1.32, .64, 1), background 200ms ease-in-out;
 }
-.liq-position__summary:hover .liq-position__chevron {
+:is(.liq-position__summary, .liq-expandable__summary):hover .liq-position__chevron {
   background: color-mix(in srgb, var(--text) 10%, transparent);
   color: var(--text);
 }
-.liq-position[open] .liq-position__chevron { transform: rotate(180deg); }
-.liq-position[open] .liq-position__summary {
+:is(.liq-position, .liq-expandable)[open] > summary .liq-position__chevron { transform: rotate(180deg); }
+:is(.liq-position, .liq-expandable)[open] > summary {
   position: sticky;
   top: calc(var(--topbar-h) + var(--lang-banner-h));
   z-index: 2;
-  margin-bottom: 12px;
   background: var(--surface);
 }
+.liq-position[open] .liq-position__summary { margin-bottom: 12px; }
 .liq-position[open] .liq-position__meta,
 .liq-position[open] .liq-position__pnl { display: none; }
 .liq-position__pnl {
@@ -3855,13 +3855,13 @@ body.modal-open {
 .liq-undo { margin-top: 8px; }
 
 @supports selector(details::details-content) {
-  .liq-position { interpolate-size: allow-keywords; }
-  .liq-position::details-content {
+  :is(.liq-position, .liq-expandable) { interpolate-size: allow-keywords; }
+  :is(.liq-position, .liq-expandable)::details-content {
     block-size: 0;
     overflow: clip;
     transition: block-size 280ms cubic-bezier(.2, .75, .3, 1), content-visibility 280ms allow-discrete;
   }
-  .liq-position[open]::details-content { block-size: auto; }
+  :is(.liq-position, .liq-expandable)[open]::details-content { block-size: auto; }
 }
 .liq-action {
   border: 0;
@@ -3935,7 +3935,7 @@ body.modal-open {
   color: currentColor;
   opacity: 1;
 }
-.liq-select:focus-visible, .liq-action:focus-visible, .liq-method summary:focus-visible, .liq-switch label:has(input:focus-visible) {
+.liq-select:focus-visible, .liq-action:focus-visible, .liq-switch label:has(input:focus-visible) {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
@@ -3961,8 +3961,10 @@ body.modal-open {
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
-.liq-metric--main { display: grid; gap: 4px; }
+.liq-metric--main { align-items: center; gap: 12px; }
+.liq-metric--main dt { flex: 1; min-width: 0; }
 .liq-metric--main dd {
+  min-width: 0;
   font-size: 26px;
   line-height: 32px;
   letter-spacing: -.5px;
@@ -4029,7 +4031,9 @@ body.modal-open {
   overflow: hidden;
   white-space: nowrap;
 }
-.liq-method summary { cursor: pointer; padding-block: 10px; margin-block: -10px; }
+.liq-projection { margin-top: 8px; border-top: 1px solid var(--divider); }
+.liq-projection .liq-expandable__summary { font-size: 14px; }
+.liq-method p:last-child { margin-bottom: 4px; }
 .liq-page [hidden] { display: none !important; }
 
 @media (max-width: 480px) {
@@ -4250,5 +4254,5 @@ body.modal-open {
 .liq-threshold-moves + .liq-metric { border-top: 1px solid var(--divider); }
 
 @media (prefers-reduced-motion: reduce) {
-  .liq-position::details-content { transition: none; }
+  :is(.liq-position, .liq-expandable)::details-content { transition: none; }
 }

@@ -301,6 +301,7 @@ function webpSize(buf) {
 function buildSitemap(list) {
   const urls = [
     sitemapUrl(`${SITE}/`, 'daily', '1.0'),
+    sitemapUrl(`${SITE}/calculadora-de-liquidacao/`, 'monthly', '0.8'),
     ...list.map((p) => sitemapUrl(`${SITE}/p/${p.id}/`, 'weekly', '0.8', p.publishedAt)),
   ];
   return `<?xml version="1.0" encoding="UTF-8"?>

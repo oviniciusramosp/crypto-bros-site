@@ -3,6 +3,9 @@ import {
   readDecimal, readPosition, scenarioTriggers, simulatePortfolio, sizeField, SIZE_FIELDS,
 } from './liquidation.mjs?v=3';
 
+const DETAILS_CHEVRON = `<svg class="liq-position__chevron" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" fill="none">
+  <path d="m5 8 5 5 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>`;
 const UNIFORM_MIN = -100;
 const UNIFORM_MAX = 300;
 const UNIFORM_DECIMAL_PLACES = 2;
@@ -198,6 +201,10 @@ export function mountLiquidation(root, escape, { draftKey, accountId, getQuote, 
     }, 150);
   }
 
+  function expandableHeading(key) {
+    return `<summary class="liq-expandable__summary"><span>${label(key)}</span>${DETAILS_CHEVRON}</summary>`;
+  }
+
   function renderPosition(position, i) {
     const id = (key) => 'position-' + i + '-' + key;
     return `<details class="calc-card liq-card liq-position" data-position="${i}"${expanded.has(position) ? ' open' : ''}>
@@ -210,9 +217,7 @@ export function mountLiquidation(root, escape, { draftKey, accountId, getQuote, 
           </span>
         </span>
         <span class="liq-position__pnl" id="liq-position-${i}-pnl-preview" hidden></span>
-        <svg class="liq-position__chevron" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" fill="none">
-          <path d="m5 8 5 5 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
+        ${DETAILS_CHEVRON}
       </summary>
       <div class="liq-fields">
         ${field(id('symbol'), 'contract', position.symbol, { placeholder: 'BTC/USDT', inputmode: 'text' })}
@@ -365,6 +370,8 @@ export function mountLiquidation(root, escape, { draftKey, accountId, getQuote, 
       else valid = false;
     }
     const output = find('scenario-result');
+    const details = find('scenario-details');
+    const detailsBody = find('scenario-details-body');
     const status = find('scenario-status');
     const thresholds = find('scenario-thresholds');
     const movement = (symbol) => moves.get(uniform ? '' : symbol) ?? 0;
@@ -383,6 +390,7 @@ export function mountLiquidation(root, escape, { draftKey, accountId, getQuote, 
     find('jump-liquidation').disabled = !triggers;
     find('scenario-action-note').hidden = true;
     output.innerHTML = '';
+    details.hidden = !portfolio || !valid;
     status.className = 'liq-status liq-muted';
     if (!portfolio || !valid) {
       status.textContent = t(valid ? 'needPortfolio' : 'fixMoves');
@@ -397,6 +405,8 @@ export function mountLiquidation(root, escape, { draftKey, accountId, getQuote, 
     status.textContent = t(cross?.breached ? 'crossBreached' : breached ? 'isolatedBreached' : 'belowLimit');
     output.innerHTML = `<dl class="liq-metrics">
       ${metric('projectedEquity', usdt(readDecimal(draft.equity) + pnlChange), { main: true })}
+    </dl>`;
+    detailsBody.innerHTML = `<dl class="liq-metrics">
       ${metric('pnlChange', usdt(pnlChange))}
       ${cross ? metric('crossEquity', usdt(cross.equity)) + metric('crossMaintenance', usdt(cross.maintenance)) +
         metric('crossBuffer', usdt(cross.gap), { danger: cross.breached }) : ''}
@@ -660,10 +670,14 @@ export function mountLiquidation(root, escape, { draftKey, accountId, getQuote, 
                 <section class="liq-thresholds" id="liq-scenario-thresholds" aria-labelledby="liq-scenario-threshold-title" hidden></section>
                 <p id="liq-scenario-status" class="liq-status" role="status"></p>
                 <div id="liq-scenario-result"></div>
+                <details class="liq-expandable liq-projection" id="liq-scenario-details" hidden>
+                  ${expandableHeading('scenarioDetails')}
+                  <div id="liq-scenario-details-body"></div>
+                </details>
               </section>
             </section>
-            <details class="calc-card liq-card liq-method">
-              <summary>${label('method')}</summary>
+            <details class="calc-card liq-card liq-expandable liq-method">
+              ${expandableHeading('method')}
               <p>${label('methodBalance')}</p>
               <p>${label('methodSize')}</p>
               <p>${label('methodMark')}</p>
