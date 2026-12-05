@@ -3900,6 +3900,7 @@ body.modal-open {
 .liq-page [data-pnl-tone="negative"] { color: var(--liq-danger); }
 .liq-field { min-width: 0; }
 .liq-field .calc-field__label { font-size: 14px; line-height: 20px; }
+.liq-field .calc-field__input:not([id$="-symbol"]) { text-align: end; }
 .liq-field .calc-field__suffix { font-size: 12px; color: var(--text-secondary); }
 .liq-field .calc-field__input::placeholder { color: var(--text-secondary); opacity: .9; }
 .liq-input { padding-inline: 12px; }
@@ -3962,7 +3963,6 @@ body.modal-open {
 }
 .liq-metric--main { display: grid; gap: 4px; }
 .liq-metric--main dd {
-  text-align: start;
   font-size: 26px;
   line-height: 32px;
   letter-spacing: -.5px;
@@ -4084,7 +4084,7 @@ body.modal-open {
   place-items: center;
   width: 24px;
   height: 24px;
-  border-radius: 8px;
+  border-radius: 50%;
   color: var(--text-secondary);
   cursor: pointer;
 }
@@ -4218,7 +4218,7 @@ body.modal-open {
 
 @media (max-width: 480px) {
   .liq-position .liq-field-label:has(label[for$="-rate"]) .calc-field__label { font-size: 12px; }
-  .liq-info summary { width: 20px; }
+  .liq-info summary { width: 20px; height: 20px; }
 }
 @media (max-width: 360px) {
   .liq-position .liq-fields { grid-template-columns: 1fr; }

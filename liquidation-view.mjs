@@ -116,9 +116,9 @@ export function mountLiquidation(root, escape, { draftKey, accountId, getQuote, 
     </div>`;
   }
 
-  function metric(key, value, { main = false, danger = false } = {}) {
+  function metric(key, value, { main = false, danger = false, tone = '' } = {}) {
     return `<div class="liq-metric${main ? ' liq-metric--main' : ''}${danger ? ' liq-metric--danger' : ''}">
-      <dt>${label(key)}</dt><dd>${escape(value)}</dd></div>`;
+      <dt>${label(key)}</dt><dd${tone ? ` data-pnl-tone="${tone}"` : ''}>${escape(value)}</dd></div>`;
   }
 
   function showError(id, key) {
@@ -444,7 +444,7 @@ export function mountLiquidation(root, escape, { draftKey, accountId, getQuote, 
 
     find('summary').innerHTML =
       metric('walletBalance', portfolio ? usdt(portfolio.balance) : '–', { main: true }) +
-      metric('totalPnl', portfolio ? usdt(portfolio.unrealized) : '–');
+      metric('totalPnl', portfolio ? usdt(portfolio.unrealized) : '–', { tone: pnlTone(portfolio?.unrealized) });
     renderScenarioFields();
     refreshScenario(portfolio);
     refreshQuotes();
@@ -615,7 +615,6 @@ export function mountLiquidation(root, escape, { draftKey, accountId, getQuote, 
             <section class="calc-card liq-card" aria-labelledby="liq-wallet-title">
               <h2 id="liq-wallet-title">${label('wallet')}</h2>
               ${field('equity', 'equity', draft.equity, { unit: 'USDT', placeholder: '1000', inputmode: 'text', hint: t('equityHelp') })}
-              ${accountId ? `<p class="liq-help">${label('savedLocally')}</p>` : ''}
             </section>
             <section class="liq-position-section" aria-labelledby="liq-positions-title">
               <div class="liq-section-heading">

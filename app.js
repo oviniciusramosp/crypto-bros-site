@@ -10158,7 +10158,7 @@ let liquidationAccount;
 async function loadLiquidationPage() {
   const body = $('calc-liquidation-body');
   try {
-    const { mountLiquidation } = await import('./liquidation-view.mjs?v=7');
+    const { mountLiquidation } = await import('./liquidation-view.mjs?v=8');
     if (currentView !== 'liquidation' || !isLoggedIn()) return;
     const owner = decodeJwt(getSession())?.sub ?? null;
     if (liquidationPage && liquidationAccount !== owner) resetLiquidationPage();
