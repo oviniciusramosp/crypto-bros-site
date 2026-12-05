@@ -279,12 +279,14 @@ export function mountLiquidation(root, escape, { draftKey, accountId, getQuote }
         <span aria-hidden="true">%</span>
       </label>
     </div>
-    <div class="liq-range-marker-track" id="liq-range-marker-track" hidden>
-      <button class="liq-range-marker" id="liq-jump-liquidation" type="button" aria-controls="liq-uniform-slider"></button>
-      <span class="liq-range-marker-tip" aria-hidden="true"></span>
+    <div class="liq-range-wrap">
+      <input class="liq-range" id="liq-uniform-slider" type="range" min="${UNIFORM_MIN}" max="${UNIFORM_MAX}"
+        step="any" value="0" style="--neutral:${uniformProgress(0)}%" aria-describedby="liq-uniform-reference liq-range-marker-description">
+      <div class="liq-range-marker-track" id="liq-range-marker-track" aria-hidden="true" hidden>
+        <span class="liq-range-marker-line"></span>
+      </div>
     </div>
-    <input class="liq-range" id="liq-uniform-slider" type="range" min="${UNIFORM_MIN}" max="${UNIFORM_MAX}"
-      step="any" value="0" style="--neutral:${uniformProgress(0)}%" aria-describedby="liq-uniform-reference">
+    <span class="liq-sr-only" id="liq-range-marker-description"></span>
     <div class="liq-range-ticks" aria-hidden="true">${UNIFORM_MARKS.map((mark) =>
       `<span style="--at:${uniformProgress(mark)}%">${UNIFORM_LABELS.has(mark) ? escape(percent(mark / 100)) : ''}</span>`).join('')}
     </div>
@@ -317,10 +319,11 @@ export function mountLiquidation(root, escape, { draftKey, accountId, getQuote }
 
   function updateUniformLimit(portfolio, autoApply) {
     const track = find('range-marker-track');
-    const button = find('jump-liquidation');
+    const description = find('range-marker-description');
     const note = find('scenario-action-note');
     uniformTarget = null;
     track.hidden = true;
+    description.textContent = '';
     note.hidden = true;
     if (!portfolio) return;
 
@@ -339,8 +342,7 @@ export function mountLiquidation(root, escape, { draftKey, accountId, getQuote }
     const scale = 10 ** UNIFORM_DECIMAL_PLACES;
     uniformTarget = clampUniform(Math.sign(target) * Math.ceil(Math.abs(target) * scale) / scale);
     const value = uniformPercentNumber.format(uniformTarget / 100);
-    button.textContent = t('liquidationMarker', { value });
-    button.setAttribute('aria-label', t('goToLiquidation', { value }));
+    description.textContent = t('liquidationMarkerDescription', { value });
     track.style.setProperty('--liq-marker-x', uniformProgress(uniformTarget) + '%');
     track.hidden = false;
     if (autoApply) setUniform(uniformTarget);
@@ -550,10 +552,15 @@ export function mountLiquidation(root, escape, { draftKey, accountId, getQuote }
       portfolioChanged = true;
     }
     else if (input.id === 'liq-uniform-slider') {
-      let value = Math.round(Number(input.value));
+      const pointerValue = Number(input.value);
+      let value = Math.round(pointerValue);
       if (draggingSlider) {
         const snapDistance = (UNIFORM_MAX - UNIFORM_MIN) * .02;
-        value = UNIFORM_MARKS.find((mark) => Math.abs(mark - value) <= snapDistance) ?? value;
+        let closest = uniformTarget ?? UNIFORM_MARKS[0];
+        for (const mark of UNIFORM_MARKS) {
+          if (Math.abs(mark - pointerValue) < Math.abs(closest - pointerValue)) closest = mark;
+        }
+        if (Math.abs(closest - pointerValue) <= snapDistance) value = closest;
       }
       editUniform(value);
       return;
@@ -635,10 +642,6 @@ export function mountLiquidation(root, escape, { draftKey, accountId, getQuote }
   root.addEventListener('click', (event) => {
     const button = event.target.closest('button');
     if (!button) return;
-    if (button.id === 'liq-jump-liquidation') {
-      if (uniformTarget !== null) editUniform(uniformTarget);
-      return;
-    }
     let focusIndex;
     if (button.dataset.quote !== undefined) {
       const index = Number(button.dataset.quote);
@@ -708,7 +711,9 @@ export function mountLiquidation(root, escape, { draftKey, accountId, getQuote }
             <section class="calc-card liq-card" aria-labelledby="liq-wallet-title">
               <h2 id="liq-wallet-title">${label('wallet')}</h2>
               <p class="liq-wallet-privacy" id="liq-wallet-privacy">${label('walletPrivacy')}</p>
-              ${field('equity', 'equity', draft.equity, { unit: 'USDT', placeholder: '1000', inputmode: 'text', hint: t('equityHelp') })}
+              <div class="liq-wallet-equity">
+                ${field('equity', 'equity', draft.equity, { unit: 'USDT', placeholder: '1000', inputmode: 'text', hint: t('equityHelp') })}
+              </div>
             </section>
             <section class="liq-position-section" aria-labelledby="liq-positions-title">
               <div class="liq-section-heading">
@@ -744,8 +749,9 @@ export function mountLiquidation(root, escape, { draftKey, accountId, getQuote }
                 </div>
                 <section class="liq-thresholds" id="liq-scenario-thresholds" aria-labelledby="liq-scenario-threshold-title" hidden></section>
                 <p id="liq-scenario-status" class="liq-status" role="status">
-                  <svg id="liq-scenario-status-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true" hidden>
-                    <circle cx="12" cy="12" r="9"/><path d="M12 7.5v5m0 3.5h.01" stroke-linecap="round"/>
+                  <svg id="liq-scenario-status-icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" hidden>
+                    <circle cx="12" cy="12" r="9" fill="currentColor"/>
+                    <path d="M12 7.5v5m0 3.5h.01" fill="none" stroke="var(--surface)" stroke-width="2" stroke-linecap="round"/>
                   </svg>
                   <span id="liq-scenario-status-text"></span>
                 </p>
