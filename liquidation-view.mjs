@@ -5,11 +5,11 @@ import {
 
 const UNIFORM_MIN = -100;
 const UNIFORM_MAX = 300;
+const UNIFORM_DECIMAL_PLACES = 2;
 const UNIFORM_MARKS = [-100, -75, -50, -25, 0, 25, 50, 100, 150, 200, 250, 300];
 const UNIFORM_LABELS = new Set([-100, 0, 100, 200, 300]);
 const uniformProgress = (value) => (value - UNIFORM_MIN) / (UNIFORM_MAX - UNIFORM_MIN) * 100;
 const clampUniform = (value) => Math.min(UNIFORM_MAX, Math.max(UNIFORM_MIN, value));
-const readUniform = (value) => readDecimal(value.replace(/\s*%\s*$/, ''));
 const SIZE_OPTIONS = [['mark', 'sizeAtMark'], ['coins', 'sizeCoins'], ['entry', 'sizeAtEntry']];
 const POSITION_FIELDS = ['symbol', 'side', 'mode', 'margin', 'entry', ...Object.values(SIZE_FIELDS), 'pnl', 'rate'];
 const hasPositionInputs = (position) => ['symbol', 'margin', 'entry', sizeField(position), 'pnl', 'markInput', 'rate']
@@ -66,6 +66,7 @@ export function mountLiquidation(root, escape, { draftKey, accountId, getQuote, 
   let priceNumber;
   let percentNumber;
   let rateNumber;
+  let uniformNumber;
   let quoteNumber;
   let quoteTime;
   let draggingSlider = false;
@@ -286,6 +287,11 @@ export function mountLiquidation(root, escape, { draftKey, accountId, getQuote, 
     </div>`;
   }
 
+  function readUniform(value) {
+    const parsed = readDecimal(value.replace(/\s*%\s*$/, ''));
+    return parsed === null ? null : readDecimal(uniformNumber.format(parsed));
+  }
+
   function syncUniformSlider() {
     const slider = find('uniform-slider');
     const value = clampUniform(readUniform(draft.uniform) ?? 0);
@@ -294,7 +300,7 @@ export function mountLiquidation(root, escape, { draftKey, accountId, getQuote, 
   }
 
   function editUniform(value) {
-    const formatted = quoteNumber.format(value);
+    const formatted = uniformNumber.format(value);
     draft.uniform = formatted;
     find('uniform').value = formatted;
     store();
@@ -539,8 +545,8 @@ export function mountLiquidation(root, escape, { draftKey, accountId, getQuote, 
       note.textContent = target === null ? t('noUniformTrigger') : t('thresholdOutsideSlider', { value: percent(jumpMove) });
       return;
     }
-    // Round by at most 0.0001 percentage points towards a breached threshold.
-    const scale = 10000;
+    // Round towards a breached threshold at the slider's displayed precision.
+    const scale = 10 ** UNIFORM_DECIMAL_PLACES;
     const rounded = Math.sign(target) * Math.ceil(Math.abs(target) * scale) / scale;
     editUniform(clampUniform(rounded));
   }
@@ -600,6 +606,9 @@ export function mountLiquidation(root, escape, { draftKey, accountId, getQuote, 
       t = translate;
       const locale = lang === 'pt' ? 'pt-BR' : 'en-US';
       rateNumber = new Intl.NumberFormat(locale);
+      uniformNumber = new Intl.NumberFormat(locale, { useGrouping: false, maximumFractionDigits: UNIFORM_DECIMAL_PLACES });
+      const savedUniform = readUniform(draft.uniform);
+      if (savedUniform !== null) draft.uniform = uniformNumber.format(clampUniform(savedUniform));
       quoteNumber = new Intl.NumberFormat(locale, { useGrouping: false, maximumSignificantDigits: 15 });
       quoteTime = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' });
       number = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
