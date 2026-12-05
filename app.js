@@ -187,7 +187,8 @@ function repaintThemedContent() {
 // ── i18n glue ─────────────────────────────────────────────────────────
 function applyStaticText() {
   $('login-subtitle').textContent = I18N.t('login.subtitle');
-  $('login-hint').textContent = I18N.t('login.hint');
+  $('login-account-use').textContent = I18N.t('login.accountUse');
+  $('login-email-use').textContent = I18N.t('login.emailUse');
   $('g-fake-label').textContent = I18N.t('login.google');
   const loginClose = $('login-close');
   if (loginClose) loginClose.setAttribute('aria-label', I18N.t('login.close'));
