@@ -261,16 +261,19 @@ export function mountLiquidation(root, escape, { draftKey, accountId, getQuote, 
 
   function renderUniformSlider() {
     return `<div class="liq-range-heading">
-      <label class="calc-field__label" for="liq-uniform-slider">${label('uniformMove')}</label>
+      <div>
+        <label class="calc-field__label" for="liq-uniform-slider">${label('uniformMove')}</label>
+        <span class="liq-range-reference" id="liq-uniform-reference">${label('uniformReference')}</span>
+      </div>
       <label class="liq-range-value">
         <span class="liq-sr-only">${label('exactMove')}</span>
         <input id="liq-uniform" value="${escape(draft.uniform)}" inputmode="text" maxlength="24"
-          autocomplete="off" placeholder="0" aria-describedby="liq-uniform-error">
+          autocomplete="off" placeholder="0" aria-describedby="liq-uniform-reference liq-uniform-error">
         <span aria-hidden="true">%</span>
       </label>
     </div>
     <input class="liq-range" id="liq-uniform-slider" type="range" min="${UNIFORM_MIN}" max="${UNIFORM_MAX}"
-      step="any" value="0" style="--neutral:${uniformProgress(0)}%" aria-describedby="liq-scenario-hint">
+      step="any" value="0" style="--neutral:${uniformProgress(0)}%" aria-describedby="liq-uniform-reference">
     <div class="liq-range-ticks" aria-hidden="true">${UNIFORM_MARKS.map((mark) =>
       `<span style="--at:${uniformProgress(mark)}%">${UNIFORM_LABELS.has(mark) ? escape(percent(mark / 100)) : ''}</span>`).join('')}
     </div>
@@ -317,20 +320,11 @@ export function mountLiquidation(root, escape, { draftKey, accountId, getQuote, 
   }
 
   function renderThresholds(portfolio, alongMoves, { cross, isolated }) {
-    const nearest = isolated.filter((p) => p.move !== null).sort((a, b) => Math.abs(a.move) - Math.abs(b.move));
-    const atLimit = nearest.find((p) => p.status === 'now');
+    const firstIsolated = isolated.filter((position) => position.move !== null)
+      .sort((a, b) => a.move - b.move)[0];
     const rows = [];
     if (cross) rows.push(['cross', cross]);
-    if (isolated.length) {
-      if (alongMoves || atLimit) rows.push(['firstIsolatedLimit', atLimit || nearest[0]]);
-      else {
-        const drop = nearest.find((p) => p.move < 0);
-        const rise = nearest.find((p) => p.move > 0);
-        if (drop) rows.push(['firstIsolatedDrop', drop]);
-        if (rise) rows.push(['firstIsolatedRise', rise]);
-        if (!drop && !rise) rows.push(['firstIsolatedLimit', null]);
-      }
-    }
+    if (isolated.length) rows.push(['firstIsolatedLimit', firstIsolated]);
 
     const symbols = new Set([...portfolio.crossed, ...portfolio.isolated].map((p) => p.symbol));
     function thresholdRow(key, trigger) {
@@ -338,11 +332,11 @@ export function mountLiquidation(root, escape, { draftKey, accountId, getQuote, 
       let value = t('noScenarioLimit');
       if (trigger?.status === 'now') value = t('atLimitNow');
       if (trigger?.status === 'estimate') {
-        value = alongMoves ? t('scenarioScale', { scale: rateNumber.format(trigger.move * 100) + '%' }) : percent(trigger.move);
+        value = t('scenarioScale', { scale: rateNumber.format(trigger.move * 100) + '%' });
       }
       if (name) value += ' · ' + name + '/USDT';
       const row = metric(key, value, { danger: trigger?.status === 'now' });
-      if (!alongMoves || trigger?.status !== 'estimate') return row;
+      if (trigger?.status !== 'estimate') return row;
       const thresholds = Array.from(symbols).filter((symbol) => alongMoves(symbol) !== 0)
         .map((symbol) => symbol + '/USDT ' + percent(alongMoves(symbol) * trigger.move));
       return row + `<div class="liq-threshold-moves"><dt class="liq-sr-only">${label('scenarioAtLimit')}</dt>
@@ -370,8 +364,8 @@ export function mountLiquidation(root, escape, { draftKey, accountId, getQuote, 
     const movement = (symbol) => moves.get(uniform ? '' : symbol) ?? 0;
     const alongMoves = uniform ? null : movement;
     const triggers = portfolio && (uniform || valid) ? scenarioTriggers(portfolio, alongMoves) : null;
-    thresholds.hidden = !triggers;
-    thresholds.innerHTML = triggers ? renderThresholds(portfolio, alongMoves, triggers) : '';
+    thresholds.hidden = uniform || !triggers;
+    thresholds.innerHTML = !thresholds.hidden ? renderThresholds(portfolio, movement, triggers) : '';
 
     jumpMove = null;
     if (uniform && triggers) {

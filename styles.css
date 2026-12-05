@@ -4122,6 +4122,14 @@ body.modal-open {
   gap: 8px;
 }
 .liq-range-heading .calc-field__label { margin: 0; font-size: 14px; }
+.liq-range-reference {
+  display: block;
+  margin-top: 4px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 20px;
+  text-wrap: pretty;
+}
 .liq-range-value {
   display: inline-flex;
   align-items: center;
