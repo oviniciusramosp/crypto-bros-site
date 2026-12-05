@@ -5,7 +5,7 @@ const STRINGS = {
   pt: {
     'header.title': 'Feed',
     'login.subtitle': 'Entre para acessar Estudos, glossário e simuladores.',
-    'login.accountUse': 'O login com o Google ajuda a evitar spam. Guardamos o e-mail, o nome e a foto que o Google fornece para criar e identificar sua conta.',
+    'login.accountUse': 'O login com o Google ajuda a evitar spam. Guardamos seu nome e e-mail para criar e identificar sua conta. Guardamos também o link da foto do Google para exibi-la no perfil.',
     'login.emailUse': 'Não usamos seu e-mail para rastrear sua navegação nem para enviar publicidade.',
     'login.error': 'Não foi possível entrar. Tente novamente.',
     'login.google': 'Continuar com o Google',
@@ -321,7 +321,7 @@ const STRINGS = {
   en: {
     'header.title': 'Feed',
     'login.subtitle': 'Sign in to access Lessons, the glossary, and the simulators.',
-    'login.accountUse': 'Google sign-in helps prevent spam. We store the email address, name, and photo Google provides to create and identify your account.',
+    'login.accountUse': 'Google sign-in helps prevent spam. We store your name and email address to create and identify your account. We also store the link to your Google photo to display it in your profile.',
     'login.emailUse': 'We do not use your email to track your browsing or send you ads.',
     'login.error': "Couldn't sign in. Please try again.",
     'login.google': 'Continue with Google',
