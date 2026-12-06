@@ -172,7 +172,7 @@ test('finds liquidation by scaling the custom moves together', () => {
   assert.equal(scenarioTriggers(buildPortfolio(18, [position(0)]), () => 0).cross.status, 'now');
 });
 
-test('adds the smallest cent above the threshold to cross and isolated margin separately', () => {
+test('covers a further 5% drop from each target price with the smallest cent for each margin', () => {
   const portfolio = buildPortfolio(830, [
     position(0),
     position(1, { symbol: 'ETH', side: 'short', quantity: '1', entry: '500', pnl: '50' }),
@@ -180,9 +180,9 @@ test('adds the smallest cent above the threshold to cross and isolated margin se
   ]);
   const moves = (symbol) => ({ BTC: -.5, ETH: .3, SOL: -.2 })[symbol];
   const { cross, isolated, total, atLimitNow } = portfolioTopUp(portfolio, moves);
-  assert.equal(cross, 249.86);
-  assert.equal(isolated[0].amount, 7.45);
-  assert.equal(total, 257.31);
+  assert.equal(cross, 264.86);
+  assert.equal(isolated[0].amount, 14.57);
+  assert.equal(total, 279.43);
   assert.equal(atLimitNow, false);
   const applyTopUp = (crossAmount, isolatedAmount) => ({
     ...portfolio,
@@ -194,9 +194,20 @@ test('adds the smallest cent above the threshold to cross and isolated margin se
     assert.equal(afterFunding.cross.breached, false);
     assert.equal(afterFunding.isolated[0].breached, false);
   }
-  const atBoundary = simulatePortfolio(applyTopUp(cross - .01, isolated[0].amount - .01), moves);
+  const safetyMoves = (symbol) => .95 * (1 + moves(symbol)) - 1;
+  const atSafetyPrices = simulatePortfolio(applyTopUp(cross, isolated[0].amount), safetyMoves);
+  assert.equal(atSafetyPrices.cross.breached, false);
+  assert.equal(atSafetyPrices.isolated[0].breached, false);
+  const atBoundary = simulatePortfolio(applyTopUp(cross - .01, isolated[0].amount - .01), safetyMoves);
   assert.equal(atBoundary.cross.breached, true);
   assert.equal(atBoundary.isolated[0].breached, true);
+});
+
+test('covers an adverse intermediate target even when the safety decline helps a short', () => {
+  const portfolio = buildPortfolio(100, [position(0, { side: 'short', pnl: '200' })]);
+  assert.equal(simulatePortfolio(portfolio, () => .045).cross.breached, false);
+  assert.equal(simulatePortfolio(portfolio, () => .1).cross.breached, true);
+  assert.equal(portfolioTopUp(portfolio, () => .1).total, 99.81);
 });
 
 test('protects the current endpoint even when the target price improves', () => {

@@ -172,20 +172,19 @@ export function simulatePortfolio(portfolio, moves) {
 
 // Keep cent-sized increments distinguishable when converting back to USDT.
 const MAX_TOP_UP_CENTS = Math.floor(Number.MAX_SAFE_INTEGER / 2);
+export const SAFETY_PRICE_FACTOR = 0.95;
 
-function marginTopUp(equity, positions, moves) {
-  const current = evaluate(equity, positions);
-  const projected = evaluate(equity, positions, moves);
-  if (!Number.isFinite(current.gap) || !Number.isFinite(projected.gap)) return null;
-  if (!current.breached && !projected.breached) return { cents: 0, atLimitNow: false };
+function marginTopUp(equity, positions, endpoints) {
+  const results = endpoints.map((moves) => evaluate(equity, positions, moves));
+  if (results.some(({ gap }) => !Number.isFinite(gap))) return null;
+  if (results.every(({ breached }) => !breached)) return { cents: 0, atLimitNow: false };
 
-  // Each margin gap is linear along the simulated path. The smallest gap is
-  // at the current or target price. Adding collateral shifts both gaps equally.
+  // Margin gaps are linear on each leg, so check the start, scenario and safety prices.
   const covers = (cents) => {
     const funded = equity + cents / 100;
-    return !evaluate(funded, positions).breached && !evaluate(funded, positions, moves).breached;
+    return endpoints.every((moves) => !evaluate(funded, positions, moves).breached);
   };
-  let cents = Math.floor(Math.max(0, -current.gap, -projected.gap) * 100) + 1;
+  let cents = Math.floor(Math.max(0, ...results.map(({ gap }) => -gap)) * 100) + 1;
   if (cents > MAX_TOP_UP_CENTS || !covers(cents) || covers(cents - 1)) {
     // Find the first cent above the threshold using the simulator's tolerance.
     if (!covers(MAX_TOP_UP_CENTS)) return null;
@@ -197,7 +196,7 @@ function marginTopUp(equity, positions, moves) {
       else below = middle;
     }
   }
-  return { cents, atLimitNow: current.breached };
+  return { cents, atLimitNow: results[0].breached };
 }
 
 export function portfolioTopUp(portfolio, moves) {
@@ -210,13 +209,15 @@ export function portfolioTopUp(portfolio, moves) {
     shocks.set(symbol, move);
   }
   const movement = (symbol) => shocks.get(symbol);
-  const cross = crossed.length ? marginTopUp(crossEquity, crossed, movement) : { cents: 0 };
+  const safetyMove = (symbol) => (1 + movement(symbol)) * SAFETY_PRICE_FACTOR - 1;
+  const endpoints = [undefined, movement, safetyMove];
+  const cross = crossed.length ? marginTopUp(crossEquity, crossed, endpoints) : { cents: 0 };
   if (!cross) return null;
   let total = cross.cents;
   let atLimitNow = Boolean(cross.atLimitNow);
   const isolatedAmounts = [];
   for (const position of isolated) {
-    const result = marginTopUp(position.margin + position.pnl, [position], movement);
+    const result = marginTopUp(position.margin + position.pnl, [position], endpoints);
     if (!result) return null;
     total += result.cents;
     atLimitNow ||= result.atLimitNow;

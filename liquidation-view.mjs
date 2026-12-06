@@ -1,7 +1,7 @@
 import {
   buildPortfolio, contractSymbol, crossTrigger, DEFAULT_MAINTENANCE_PERCENT, isolatedTrigger,
-  portfolioTopUp, readDecimal, readPosition, scenarioTriggers, simulatePortfolio, sizeField, SIZE_FIELDS,
-} from './liquidation.mjs?v=4';
+  portfolioTopUp, readDecimal, readPosition, SAFETY_PRICE_FACTOR, scenarioTriggers, simulatePortfolio, sizeField, SIZE_FIELDS,
+} from './liquidation.mjs?v=5';
 import { ICON_COLUMNS, ICON_SYMBOLS } from './assets/tickers/liquidation-icon-sheet.mjs?v=1';
 
 const ICON_SIZE = 32;
@@ -452,12 +452,16 @@ export function mountLiquidation(root, escape, { draftKey, accountId, getQuote }
       const shock = (symbol) => uniform ? level : movement(symbol) * level;
       const result = isSelected ? selected : portfolioTopUp(portfolio, shock);
       const caption = uniform ? uniformPercentNumber.format(level) : rateNumber.format(level * 100) + '%';
-      const price = singleAsset ? markPrice(singleAsset[1] * (1 + shock(singleAsset[0]))) : '';
+      const price = singleAsset ? singleAsset[1] * (1 + shock(singleAsset[0])) : null;
+      const priceRange = price === null ? '' : t('topUpPriceRange', {
+        from: priceNumber.format(price),
+        to: markPrice(price * SAFETY_PRICE_FACTOR),
+      });
       const split = mixed && result?.total > 0
         ? t('topUpSplit', { cross: number.format(result.cross), isolated: number.format(result.total - result.cross) })
         : '';
       return `<div class="liq-metric liq-top-up-band"${isSelected ? ' aria-current="true"' : ''}>
-        <dt>${escape(caption)}${price ? `<small>${escape(price)}</small>` : ''}</dt>
+        <dt>${escape(caption)}${priceRange ? `<small>${escape(priceRange)}</small>` : ''}</dt>
         <dd>${result ? escape(usdt(result.total)) : '–'}${split ? `<small>${escape(split)}</small>` : ''}</dd>
       </div>`;
     }).join('');
@@ -469,7 +473,7 @@ export function mountLiquidation(root, escape, { draftKey, accountId, getQuote }
     body.innerHTML = `
       ${selected.atLimitNow ? `<p class="liq-help liq-top-up-at-limit">${label('topUpAtLimit')}</p>` : ''}
       ${allocations ? `<h4>${label('topUpAllocation')}</h4><dl class="liq-metrics">${allocations}</dl>` : ''}
-      <p class="liq-help">${label(uniform ? 'topUpUniformHelp' : 'topUpTokenHelp')}</p>
+      <p class="liq-help">${label('topUpSafetyHelp')} ${label(uniform ? 'topUpUniformHelp' : 'topUpTokenHelp')}</p>
       <dl class="liq-metrics liq-top-up-bands">${bands}</dl>
       <p class="liq-help">${label('topUpScope')}</p>
       ${portfolio.isolated.length ? `<p class="liq-help">${label('topUpIsolatedHelp')}</p>` : ''}`;
