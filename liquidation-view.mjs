@@ -1,7 +1,7 @@
 import {
   buildPortfolio, contractSymbol, crossTrigger, DEFAULT_MAINTENANCE_PERCENT, isolatedTrigger,
-  readDecimal, readPosition, scenarioTriggers, simulatePortfolio, sizeField, SIZE_FIELDS,
-} from './liquidation.mjs?v=3';
+  portfolioTopUp, readDecimal, readPosition, scenarioTriggers, simulatePortfolio, sizeField, SIZE_FIELDS,
+} from './liquidation.mjs?v=4';
 import { ICON_COLUMNS, ICON_SYMBOLS } from './assets/tickers/liquidation-icon-sheet.mjs?v=1';
 
 const ICON_SIZE = 32;
@@ -16,6 +16,7 @@ const UNIFORM_MAX = 300;
 const UNIFORM_DECIMAL_PLACES = 2;
 const UNIFORM_MARKS = [-100, -75, -50, -25, 0, 25, 50, 100, 150, 200, 250, 300];
 const UNIFORM_LABELS = new Set([-100, 0, 100, 200, 300]);
+const TOP_UP_MARKS = [...UNIFORM_MARKS, -10, -5, 5, 10];
 const uniformProgress = (value) => (value - UNIFORM_MIN) / (UNIFORM_MAX - UNIFORM_MIN) * 100;
 const clampUniform = (value) => Math.min(UNIFORM_MAX, Math.max(UNIFORM_MIN, value));
 const SIZE_OPTIONS = [['mark', 'sizeAtMark'], ['coins', 'sizeCoins'], ['entry', 'sizeAtEntry']];
@@ -426,6 +427,54 @@ export function mountLiquidation(root, escape, { draftKey, accountId, getQuote }
     return `<h4 id="liq-scenario-threshold-title">${label('scenarioThreshold')}</h4><dl class="liq-metrics">${rows.map(([key, result]) => thresholdRow(key, result)).join('')}</dl>`;
   }
 
+  function refreshTopUp(portfolio, movement, uniform) {
+    const panel = find('top-up');
+    const amount = find('top-up-amount');
+    const body = find('top-up-body');
+    panel.hidden = !portfolio;
+    if (!portfolio) return;
+    const selected = portfolioTopUp(portfolio, movement);
+    amount.textContent = selected ? usdt(selected.total) : '–';
+    if (!panel.open) return;
+    if (!selected) {
+      body.innerHTML = `<p class="liq-help">${label('topUpUnavailable')}</p>`;
+      return;
+    }
+
+    const active = uniform ? movement('') : 1;
+    const levels = uniform
+      ? [...new Set([...TOP_UP_MARKS.map((mark) => mark / 100), active])].sort((a, b) => a - b)
+      : [0, .25, .5, .75, 1];
+    const singleAsset = currentMarks.size === 1 ? currentMarks.entries().next().value : null;
+    const mixed = portfolio.crossed.length > 0 && portfolio.isolated.length > 0;
+    const bands = levels.map((level) => {
+      const isSelected = level === active;
+      const shock = (symbol) => uniform ? level : movement(symbol) * level;
+      const result = isSelected ? selected : portfolioTopUp(portfolio, shock);
+      const caption = uniform ? uniformPercentNumber.format(level) : rateNumber.format(level * 100) + '%';
+      const price = singleAsset ? markPrice(singleAsset[1] * (1 + shock(singleAsset[0]))) : '';
+      const split = mixed && result?.total > 0
+        ? t('topUpSplit', { cross: number.format(result.cross), isolated: number.format(result.total - result.cross) })
+        : '';
+      return `<div class="liq-metric liq-top-up-band"${isSelected ? ' aria-current="true"' : ''}>
+        <dt>${escape(caption)}${price ? `<small>${escape(price)}</small>` : ''}</dt>
+        <dd>${result ? escape(usdt(result.total)) : '–'}${split ? `<small>${escape(split)}</small>` : ''}</dd>
+      </div>`;
+    }).join('');
+    const allocations = (selected.cross > 0 ? metric('crossMarginTopUp', usdt(selected.cross)) : '') +
+      selected.isolated.filter(({ amount }) => amount > 0).map(({ position, amount }) =>
+        metric(null, usdt(amount), {
+          text: t('isolated') + ' · ' + position.symbol + '/USDT · ' + t(position.direction > 0 ? 'long' : 'short'),
+        })).join('');
+    body.innerHTML = `
+      ${selected.atLimitNow ? `<p class="liq-help liq-top-up-at-limit">${label('topUpAtLimit')}</p>` : ''}
+      ${allocations ? `<h4>${label('topUpAllocation')}</h4><dl class="liq-metrics">${allocations}</dl>` : ''}
+      <p class="liq-help">${label(uniform ? 'topUpUniformHelp' : 'topUpTokenHelp')}</p>
+      <dl class="liq-metrics liq-top-up-bands">${bands}</dl>
+      <p class="liq-help">${label('topUpScope')}</p>
+      ${portfolio.isolated.length ? `<p class="liq-help">${label('topUpIsolatedHelp')}</p>` : ''}`;
+  }
+
   function refreshScenario(portfolio) {
     const uniform = draft.scenario === 'uniform';
     const price = !uniform && draft.customUnit === 'price';
@@ -462,6 +511,7 @@ export function mountLiquidation(root, escape, { draftKey, accountId, getQuote }
     output.innerHTML = '';
     details.hidden = !portfolio || !valid;
     prices.hidden = details.hidden;
+    refreshTopUp(valid ? portfolio : null, movement, uniform);
     status.className = 'liq-status liq-muted';
     statusIcon.setAttribute('hidden', '');
     if (!portfolio || !valid) {
@@ -636,6 +686,10 @@ export function mountLiquidation(root, escape, { draftKey, accountId, getQuote }
 
   root.addEventListener('toggle', (event) => {
     const card = event.target;
+    if (card.id === 'liq-top-up' && card.open) {
+      refresh();
+      return;
+    }
     if (!card.matches('.liq-position') || !root.contains(card)) return;
     const position = draft.positions[Number(card.dataset.position)];
     if (card.open) expanded.add(position);
@@ -778,6 +832,14 @@ export function mountLiquidation(root, escape, { draftKey, accountId, getQuote }
                   <span id="liq-scenario-status-text"></span>
                 </p>
                 <div id="liq-scenario-result"></div>
+                <details class="liq-expandable liq-projection" id="liq-top-up" hidden>
+                  <summary class="liq-expandable__summary">
+                    <span>${label('topUpTitle')}</span>
+                    <span class="liq-top-up-amount" id="liq-top-up-amount"></span>
+                    ${DETAILS_CHEVRON}
+                  </summary>
+                  <div class="liq-top-up-body" id="liq-top-up-body"></div>
+                </details>
                 <details class="liq-expandable liq-projection" id="liq-scenario-details" hidden>
                   ${expandableHeading('scenarioDetails')}
                   <div id="liq-scenario-details-body"></div>

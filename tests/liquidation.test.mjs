@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  buildPortfolio, contractSymbol, crossTrigger, isolatedTrigger, readDecimal, readPosition, scenarioTriggers, simulatePortfolio,
+  buildPortfolio, contractSymbol, crossTrigger, isolatedTrigger, portfolioTopUp, readDecimal, readPosition, scenarioTriggers, simulatePortfolio,
 } from '../liquidation.mjs';
 
 const near = (actual, expected, tolerance = 1e-8) =>
@@ -170,4 +170,47 @@ test('finds liquidation by scaling the custom moves together', () => {
   assert.equal(scenarioTriggers(portfolio, () => 0).cross.status, 'none');
   assert.equal(scenarioTriggers(buildPortfolio(1900, [position(0)]), () => -.5).cross.status, 'none');
   assert.equal(scenarioTriggers(buildPortfolio(18, [position(0)]), () => 0).cross.status, 'now');
+});
+
+test('adds the smallest cent above the threshold to cross and isolated margin separately', () => {
+  const portfolio = buildPortfolio(830, [
+    position(0),
+    position(1, { symbol: 'ETH', side: 'short', quantity: '1', entry: '500', pnl: '50' }),
+    position(2, { symbol: 'SOL', mode: 'isolated', quantity: '1', entry: '200', pnl: '-20', margin: '50' }),
+  ]);
+  const moves = (symbol) => ({ BTC: -.5, ETH: .3, SOL: -.2 })[symbol];
+  const { cross, isolated, total, atLimitNow } = portfolioTopUp(portfolio, moves);
+  assert.equal(cross, 249.86);
+  assert.equal(isolated[0].amount, 7.45);
+  assert.equal(total, 257.31);
+  assert.equal(atLimitNow, false);
+  const applyTopUp = (crossAmount, isolatedAmount) => ({
+    ...portfolio,
+    crossEquity: portfolio.crossEquity + crossAmount,
+    isolated: portfolio.isolated.map((p) => ({ ...p, margin: p.margin + isolatedAmount })),
+  });
+  for (const progress of [0, .5, 1]) {
+    const afterFunding = simulatePortfolio(applyTopUp(cross, isolated[0].amount), (symbol) => progress * moves(symbol));
+    assert.equal(afterFunding.cross.breached, false);
+    assert.equal(afterFunding.isolated[0].breached, false);
+  }
+  const atBoundary = simulatePortfolio(applyTopUp(cross - .01, isolated[0].amount - .01), moves);
+  assert.equal(atBoundary.cross.breached, true);
+  assert.equal(atBoundary.isolated[0].breached, true);
+});
+
+test('protects the current endpoint even when the target price improves', () => {
+  const atLimit = buildPortfolio(18, [position(0)]);
+  assert.equal(simulatePortfolio(atLimit, () => .1).cross.breached, false);
+  assert.deepEqual(portfolioTopUp(atLimit, () => .1), { cross: .01, isolated: [], total: .01, atLimitNow: true });
+  const aboveLimit = buildPortfolio(18.01, [position(0)]);
+  assert.equal(portfolioTopUp(aboveLimit, () => .1).total, 0);
+});
+
+test('accepts a zero-price endpoint and rejects negative, overflowing or nonfinite scenarios', () => {
+  const portfolio = buildPortfolio(1800, [position(0, { rate: '0' })]);
+  assert.equal(portfolioTopUp(portfolio, () => -1).total, .01);
+  assert.equal(portfolioTopUp(portfolio, () => -1.01), null);
+  assert.equal(portfolioTopUp(portfolio, () => Infinity), null);
+  assert.equal(portfolioTopUp(portfolio, () => Number.MAX_VALUE), null);
 });

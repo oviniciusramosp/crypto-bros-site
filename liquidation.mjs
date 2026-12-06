@@ -169,3 +169,59 @@ export function simulatePortfolio(portfolio, moves) {
     isolated: isolated.map((p) => ({ position: p, ...evaluate(p.margin + p.pnl, [p], moves) })),
   };
 }
+
+// Keep cent-sized increments distinguishable when converting back to USDT.
+const MAX_TOP_UP_CENTS = Math.floor(Number.MAX_SAFE_INTEGER / 2);
+
+function marginTopUp(equity, positions, moves) {
+  const current = evaluate(equity, positions);
+  const projected = evaluate(equity, positions, moves);
+  if (!Number.isFinite(current.gap) || !Number.isFinite(projected.gap)) return null;
+  if (!current.breached && !projected.breached) return { cents: 0, atLimitNow: false };
+
+  // Each margin gap is linear along the simulated path. The smallest gap is
+  // at the current or target price. Adding collateral shifts both gaps equally.
+  const covers = (cents) => {
+    const funded = equity + cents / 100;
+    return !evaluate(funded, positions).breached && !evaluate(funded, positions, moves).breached;
+  };
+  let cents = Math.floor(Math.max(0, -current.gap, -projected.gap) * 100) + 1;
+  if (cents > MAX_TOP_UP_CENTS || !covers(cents) || covers(cents - 1)) {
+    // Find the first cent above the threshold using the simulator's tolerance.
+    if (!covers(MAX_TOP_UP_CENTS)) return null;
+    let below = 0;
+    cents = MAX_TOP_UP_CENTS;
+    while (cents - below > 1) {
+      const middle = below + Math.floor((cents - below) / 2);
+      if (covers(middle)) cents = middle;
+      else below = middle;
+    }
+  }
+  return { cents, atLimitNow: current.breached };
+}
+
+export function portfolioTopUp(portfolio, moves) {
+  const { crossed, isolated, crossEquity } = portfolio;
+  const shocks = new Map();
+  for (const { symbol } of [...crossed, ...isolated]) {
+    if (shocks.has(symbol)) continue;
+    const move = moves(symbol);
+    if (!Number.isFinite(move) || move < -1) return null;
+    shocks.set(symbol, move);
+  }
+  const movement = (symbol) => shocks.get(symbol);
+  const cross = crossed.length ? marginTopUp(crossEquity, crossed, movement) : { cents: 0 };
+  if (!cross) return null;
+  let total = cross.cents;
+  let atLimitNow = Boolean(cross.atLimitNow);
+  const isolatedAmounts = [];
+  for (const position of isolated) {
+    const result = marginTopUp(position.margin + position.pnl, [position], movement);
+    if (!result) return null;
+    total += result.cents;
+    atLimitNow ||= result.atLimitNow;
+    isolatedAmounts.push({ position, amount: result.cents / 100 });
+  }
+  if (total > MAX_TOP_UP_CENTS) return null;
+  return { cross: cross.cents / 100, isolated: isolatedAmounts, total: total / 100, atLimitNow };
+}
