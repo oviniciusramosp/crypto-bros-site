@@ -102,6 +102,22 @@ function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, (c) =>
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
+// Untrusted URLs (Notion, Worker metadata) may only become links or media sources
+// over these schemes; anything else (javascript:, data:, vbscript:…) renders as text.
+const SAFE_LINK_PROTOCOLS = ['http:', 'https:', 'mailto:'];
+const SAFE_MEDIA_PROTOCOLS = ['http:', 'https:'];
+function safeUrl(url, protocols) {
+  if (url == null) return null;
+  const s = String(url).trim();
+  if (!s) return null;
+  try {
+    return protocols.includes(new URL(s, location.href).protocol) ? s : null;
+  } catch (e) {
+    return null;
+  }
+}
+function safeHref(url) { return safeUrl(url, SAFE_LINK_PROTOCOLS); }
+function safeMediaSrc(url) { return safeUrl(url, SAFE_MEDIA_PROTOCOLS); }
 function prefersReducedMotion() {
   try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
   catch (e) { return false; }
@@ -4770,7 +4786,8 @@ async function mountInlinePoly(el) {
     const top = outcomes[0];
     const pct = isFinite(top.price) ? Math.round(top.price * 100) : null;
     const title = escapeHtml(polyUiTitle(data, params.title) || slug);
-    const href = data.url ? escapeHtml(data.url) : '';
+    const polyHref = safeHref(data.url);
+    const href = polyHref ? escapeHtml(polyHref) : '';
     const timeLabel = escapeHtml(resolvePrimaryLabel({ timeRange: params.timeRange }, days));
     const titleInner = href
       ? `<a href="${href}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${title}</a>`
@@ -6174,9 +6191,10 @@ function richTextItemInner(t) {
     t.type === 'mention' && t.mention && t.mention.type === 'custom_emoji'
       ? t.mention.custom_emoji
       : null;
-  if (ce && ce.url) {
-    const img = `<img class="nb-emoji" src="${escapeHtml(ce.url)}" alt="${escapeHtml(t.plain_text || '')}" loading="lazy"/>`;
-    const link = t.href || (t.text && t.text.link && t.text.link.url);
+  const ceUrl = ce && safeMediaSrc(ce.url);
+  if (ceUrl) {
+    const img = `<img class="nb-emoji" src="${escapeHtml(ceUrl)}" alt="${escapeHtml(t.plain_text || '')}" loading="lazy"/>`;
+    const link = safeHref(t.href || (t.text && t.text.link && t.text.link.url));
     return { html: link ? `<a href="${escapeHtml(link)}" target="_blank" rel="noopener">${img}</a>` : img, highlight: null };
   }
 
@@ -6184,7 +6202,7 @@ function richTextItemInner(t) {
   const pageMention = t.type === 'mention' && t.mention && t.mention.type === 'page' && t.mention.page
     ? t.mention.page.id
     : '';
-  const href = t.href || (t.text && t.text.link && t.text.link.url);
+  const href = safeHref(t.href || (t.text && t.text.link && t.text.link.url));
   const rawPlain = t.plain_text || '';
   const plain = a.code ? rawPlain : stripWriterMarkup(rawPlain);
   let html = (a.code || href || pageMention) ? escapeHtml(plain) : applyGlossaryToPlainText(plain);
@@ -6501,7 +6519,7 @@ function internalNavAttr(internal) {
   return '';
 }
 function blockText(b) { const d = b[b.type]; return d ? richText(d.rich_text) : ''; }
-function imgUrl(d) { return d ? (d.external ? d.external.url : d.file ? d.file.url : null) : null; }
+function imgUrl(d) { return d ? safeMediaSrc(d.external ? d.external.url : d.file ? d.file.url : null) : null; }
 function parseImageCaption(caption) {
   const list = caption || [];
   const plain = list.map((t) => t.plain_text || '').join('');
@@ -6581,7 +6599,9 @@ function resizeNotionImageUrl(url, width) {
 function progressiveImgAttrs(src, opts) {
   const fullWidth = (opts && opts.fullWidth) || 1200;
   const thumbWidth = (opts && opts.thumbWidth) || 40;
-  const explicitThumb = opts && opts.thumbUrl;
+  const explicitThumb = safeMediaSrc(opts && opts.thumbUrl);
+  src = safeMediaSrc(src);
+  if (!src) return { full: '', thumb: null };
   const full = resizeNotionImageUrl(src, fullWidth) || src;
   let thumb = null;
   if (explicitThumb) {
@@ -6776,9 +6796,11 @@ function progressiveImgHtml(src, className, opts) {
 const LINK_ICON_SVG =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>';
 
-function bookmarkHtml(url, caption) {
-  const host = escapeHtml(hostname(url));
+function bookmarkHtml(rawUrl, caption) {
   const cap = caption && caption.length ? richText(caption) : '';
+  const url = safeHref(rawUrl);
+  if (!url) return cap ? `<div class="nb-bookmark-wrap"><div class="nb-bookmark-caption">${cap}</div></div>` : '';
+  const host = escapeHtml(hostname(url));
   return (
     `<div class="nb-bookmark-wrap">` +
       `<a class="nb-bookmark" href="${escapeHtml(url)}" target="_blank" rel="noopener" data-preview="${escapeHtml(url)}">` +
@@ -6818,17 +6840,19 @@ async function hydrateBookmarks(root) {
         }
       }
       if (p.title) card.querySelector('.nb-bookmark-title').textContent = p.title;
-      if (p.favicon) {
+      const favicon = safeMediaSrc(p.favicon);
+      if (favicon) {
         const img = el('img', 'nb-bookmark-favicon');
-        img.src = p.favicon;
+        img.src = favicon;
         img.alt = '';
         img.loading = 'lazy';
         img.onerror = () => img.remove(); // a broken favicon must not leave a gap
         card.querySelector('.nb-bookmark-icon').replaceChildren(img);
       }
-      if (p.image) {
+      const preview = safeMediaSrc(p.image);
+      if (preview) {
         const img = el('img', 'nb-bookmark-preview');
-        img.src = p.image;
+        img.src = preview;
         img.alt = '';
         img.loading = 'lazy';
         img.onerror = () => img.remove();
@@ -6841,11 +6865,12 @@ async function hydrateBookmarks(root) {
 /** Notion block icon → HTML. Custom emoji and uploaded images are images, not characters. */
 function calloutIcon(icon) {
   if (!icon) return '💡';
-  const url =
+  const url = safeMediaSrc(
     (icon.type === 'custom_emoji' && icon.custom_emoji && icon.custom_emoji.url) ||
     (icon.type === 'external' && icon.external && icon.external.url) ||
     (icon.type === 'file' && icon.file && icon.file.url) ||
-    null;
+    null,
+  );
   if (url) return `<img class="nb-emoji nb-emoji--callout" src="${escapeHtml(url)}" alt="" loading="lazy"/>`;
   return escapeHtml(icon.emoji || '💡');
 }
@@ -7015,7 +7040,7 @@ function renderBlocks(blocks, skipFirstDivider) {
       }
       case 'video': {
         flushHalf();
-        const v = b.video, u = v ? (v.external ? v.external.url : v.file ? v.file.url : null) : null;
+        const v = b.video, u = v ? safeMediaSrc(v.external ? v.external.url : v.file ? v.file.url : null) : null;
         if (u) {
           const yt = youtubeEmbed(u);
           html += yt
@@ -7208,7 +7233,7 @@ function renderHistory() {
     const row = el('button', 'history__row');
     const icon = el('div', 'history__icon');
     if (p.icon && p.icon.emoji) icon.textContent = p.icon.emoji;
-    else if (p.icon && p.icon.url) { const im = el('img'); im.src = p.icon.url; im.alt = ''; im.loading = 'lazy'; icon.appendChild(im); }
+    else if (p.icon && safeMediaSrc(p.icon.url)) { const im = el('img'); im.src = p.icon.url; im.alt = ''; im.loading = 'lazy'; icon.appendChild(im); }
     else icon.innerHTML = docIconSvg();
     const main = el('div', 'history__main');
     main.appendChild(el('div', 'history__title', p.title || '—'));
