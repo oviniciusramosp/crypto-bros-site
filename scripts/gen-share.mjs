@@ -28,13 +28,14 @@ const esc = (s) =>
     .trim()
     .replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
+// SHARE_KEY goes in a header, never the URL: query strings end up in CI and proxy logs.
 async function json(url) {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`${url.replace(KEY, '***')} → ${res.status}`);
+  const res = await fetch(url, { headers: { Authorization: `Bearer ${KEY}` } });
+  if (!res.ok) throw new Error(`${url} → ${res.status}`);
   return res.json();
 }
 
-const { posts } = await json(`${WORKER}/web/share-index?key=${KEY}`);
+const { posts } = await json(`${WORKER}/web/share-index`);
 console.log(`share-index: ${posts.length} posts`);
 
 // Wipe previous output so unpublished posts (and stale covers) do not linger in the
@@ -206,7 +207,7 @@ async function loadExtras(p) {
 
 async function fetchDesc(id) {
   try {
-    return (await json(`${WORKER}/web/share-desc?key=${KEY}&id=${id}`)).description || '';
+    return (await json(`${WORKER}/web/share-desc?id=${id}`)).description || '';
   } catch {
     return '';
   }
