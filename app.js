@@ -2145,6 +2145,7 @@ function buildChartGeometry(sliced, width, height, pad, opts) {
   const emaValues = (opts && opts.emaValues) || [];
   const horizontalLines = (opts && opts.horizontalLines) || [];
   const iconMarkers = (opts && opts.iconMarkers) || [];
+  const zones = (opts && opts.zones) || [];
 
   let minP = Infinity, maxP = -Infinity;
   for (const p of sliced) {
@@ -2163,6 +2164,10 @@ function buildChartGeometry(sliced, width, height, pad, opts) {
   for (const h of horizontalLines) {
     if (h.value < minP) minP = h.value;
     if (h.value > maxP) maxP = h.value;
+  }
+  for (const z of zones) {
+    if (z.low < minP) minP = z.low;
+    if (z.high > maxP) maxP = z.high;
   }
   const overlayRange = maxP - minP || 1;
   const overlayPad = overlayRange * OVERLAY_PADDING_RATIO;
@@ -2211,6 +2216,10 @@ function buildChartGeometry(sliced, width, height, pad, opts) {
     horizontalLines, sliced.map((p) => p.t),
     (value) => P.top + chartH - ((value - paddedMin) / range) * chartH, P, chartW,
   );
+  const zoneRects = buildZoneRects(
+    zones, sliced.map((p) => p.t),
+    (value) => P.top + chartH - ((value - paddedMin) / range) * chartH, P, chartW,
+  );
 
   // Icon markers at closest data points
   const icons = [];
@@ -2240,7 +2249,7 @@ function buildChartGeometry(sliced, width, height, pad, opts) {
     }
   }
 
-  return { pts, chartW, chartH, paddedMin, paddedMax, P, width, height, emaPaths, hLines, icons, emaValues };
+  return { pts, chartW, chartH, paddedMin, paddedMax, P, width, height, emaPaths, hLines, zoneRects, icons, emaValues };
 }
 
 /** Expanding ring behind the live end-dot (app PulseRing). */
@@ -2270,6 +2279,7 @@ function paintPriceChart(host, tipEl, opts) {
     emaOverlays = null, horizontalLines = null, iconMarkers = null,
     ohlcPoints = null, coinId = null, legendEl = null,
     priceOverlays = [], showXAxis = false, showYAxis = false, fromDate = null,
+    zones = null,
   } = opts;
   const width = host.clientWidth || host.parentElement?.clientWidth || 360;
   const hasEma = !!(emaOverlays && emaOverlays.length);
@@ -2314,9 +2324,9 @@ function paintPriceChart(host, tipEl, opts) {
 
   const geom = buildChartGeometry(sliced, width, height, P, {
     emaValues, horizontalLines: horizontalLines || [], iconMarkers: iconMarkers || [],
-    priceOverlayValues: btcPriceOverlayValues(priceOverlays),
+    priceOverlayValues: btcPriceOverlayValues(priceOverlays), zones: zones || [],
   });
-  const { pts, chartH, emaPaths, hLines, icons } = geom;
+  const { pts, chartH, emaPaths, hLines, zoneRects, icons } = geom;
   const axisSvg = chartAxisSvg(geom, {
     showXAxis, showYAxis, rsi: false, days,
   });
@@ -2412,6 +2422,7 @@ function paintPriceChart(host, tipEl, opts) {
           `</g>` +
           // Horizontal lines behind price line (app order)
           axisSvg +
+          renderZonesSvg(zoneRects) +
           hLinesSvg +
           // EMA overlays behind price line
           emaSvg +
@@ -2811,6 +2822,49 @@ function renderHLinesSvg(hLines) {
   return svg;
 }
 
+/** Zone rects in plot pixels; same date → x mapping as horizontal lines. */
+function buildZoneRects(zones, chartDataTs, priceToY, P, chartW) {
+  const rects = [];
+  if (!zones || !zones.length || chartDataTs.length < 2) return rects;
+  const firstTs = chartDataTs[0];
+  const lastTs = chartDataTs[chartDataTs.length - 1];
+  const tsSpan = lastTs - firstTs || 1;
+  for (const z of zones) {
+    const fromTs = z.fromDate ? new Date(z.fromDate + 'T00:00:00Z').getTime() : firstTs;
+    const toTs = z.toDate ? new Date(z.toDate + 'T00:00:00Z').getTime() : lastTs;
+    if (fromTs > lastTs || toTs < firstTs || toTs < fromTs) continue;
+    const xStart = Math.max(P.left, P.left + ((fromTs - firstTs) / tsSpan) * chartW);
+    const xEnd = z.toDate
+      ? Math.min(P.left + chartW, P.left + ((toTs - firstTs) / tsSpan) * chartW)
+      : P.left + chartW;
+    const yTop = priceToY(z.high);
+    const yBottom = priceToY(z.low);
+    rects.push({
+      x: xStart, y: yTop, w: Math.max(1, xEnd - xStart), h: Math.max(1, yBottom - yTop),
+      color: z.color, opacity: z.opacity, label: z.label,
+    });
+  }
+  return rects;
+}
+
+function renderZonesSvg(rects) {
+  let svg = '';
+  for (const r of rects) {
+    svg +=
+      `<g data-overlay="zone"><rect x="${r.x.toFixed(2)}" y="${r.y.toFixed(2)}"` +
+      ` width="${r.w.toFixed(2)}" height="${r.h.toFixed(2)}" fill="${r.color}" fill-opacity="${r.opacity}"/>`;
+    if (r.label) {
+      svg +=
+        `<text x="${(r.x + ZONE_LABEL_INSET).toFixed(2)}" y="${(r.y + ZONE_LABEL_INSET).toFixed(2)}"` +
+        ` fill="${r.color}" font-size="${HLINE_LABEL_FONT_SIZE}" font-weight="500"` +
+        ` font-family="Inter, system-ui, sans-serif" text-anchor="start" dominant-baseline="hanging">` +
+        `${escapeHtml(r.label)}</text>`;
+    }
+    svg += '</g>';
+  }
+  return svg;
+}
+
 function buildHLineSegments(horizontalLines, chartDataTs, priceToY, P, chartW) {
   const hLines = [];
   if (!horizontalLines || !horizontalLines.length || chartDataTs.length < 2) return hLines;
@@ -2940,7 +2994,7 @@ function paintCandleChart(host, tipEl, opts) {
     playEntrance = false, emaOverlays = null, horizontalLines = null,
     iconMarkers = null, ohlcPoints = null, coinId = null, legendEl = null,
     closeSeries = null, // {t,c}[] for EMA warmup (daily closes)
-    priceOverlays = [],
+    priceOverlays = [], zones = null,
   } = opts;
   const width = host.clientWidth || host.parentElement?.clientWidth || 360;
   if (!candles || candles.length < 2) {
@@ -3001,6 +3055,10 @@ function paintCandleChart(host, tipEl, opts) {
       if (h.value < minP) minP = h.value;
       if (h.value > maxP) maxP = h.value;
     }
+  }
+  for (const z of zones || []) {
+    if (z.low < minP) minP = z.low;
+    if (z.high > maxP) maxP = z.high;
   }
   const yPad = (maxP - minP || 1) * PRICE_PADDING_RATIO;
   const paddedMin = minP - yPad;
@@ -3072,7 +3130,9 @@ function paintCandleChart(host, tipEl, opts) {
     pts: metrics.map((m) => ({ x: m.x, y: m.closeY, c: m.c, t: m.t, o: m.o, h: m.h, l: m.l, isBullish: m.isBullish })),
     chartW, chartH, P, width, height, paddedMin, paddedMax, kind: 'candle',
   };
-  const inner = chartAxisSvg(geom, opts) + btcPriceOverlaySvg(priceOverlays, metrics, priceToY) +
+  const zoneRects = buildZoneRects(zones, candles.map((c) => c.t), priceToY, P, chartW);
+  const inner = chartAxisSvg(geom, opts) + renderZonesSvg(zoneRects) +
+    btcPriceOverlaySvg(priceOverlays, metrics, priceToY) +
     renderHLinesSvg(hLines) + emaSvg + candlesSvg + iconsSvg;
   paintStageShell(host, width, height, uid, playEntrance, false, inner, tip.scrubSvg, tip.scrubDefs);
   return geom;
@@ -3946,6 +4006,37 @@ function parseHorizontalLines(lineStr) {
   return lines.length ? lines : undefined;
 }
 
+const ZONE_DEFAULT_OPACITY = 0.15;
+const ZONE_LABEL_INSET = 4;
+
+/** Parse `;zone:LOW|HIGH|FROM|TO|COLOR[|OPACITY|LABEL],...` — price bands behind the series. */
+function parseZones(zoneStr) {
+  const zones = [];
+  for (const part of String(zoneStr || '').split(',')) {
+    const fields = part.split('|');
+    if (fields.length < 5) continue;
+    let low = parseFloat(fields[0]);
+    let high = parseFloat(fields[1]);
+    if (!(low > 0) || !(high > 0)) continue;
+    if (low > high) [low, high] = [high, low];
+    const from = (fields[2] || '').trim();
+    const to = (fields[3] || '').trim();
+    if (from && !/^\d{4}-\d{2}-\d{2}$/.test(from)) continue;
+    if (to && !/^\d{4}-\d{2}-\d{2}$/.test(to)) continue;
+    const colorName = (fields[4] || '').toLowerCase().trim();
+    const color = EMA_COLORS[colorName];
+    if (!color) continue;
+    const opacityRaw = fields[5] != null && fields[5].trim() !== '' ? parseFloat(fields[5]) : ZONE_DEFAULT_OPACITY;
+    const opacity = isNaN(opacityRaw) ? ZONE_DEFAULT_OPACITY : Math.max(0, Math.min(1, opacityRaw));
+    const label = (fields[6] || '').replace(/[,;|}]/g, '').trim() || undefined;
+    zones.push({
+      low, high, fromDate: from || undefined, toDate: to || undefined,
+      colorName, color, opacity, label,
+    });
+  }
+  return zones.length ? zones : undefined;
+}
+
 function isEmojiName(name) {
   return /[^\x20-\x7E]/.test(name);
 }
@@ -4012,6 +4103,10 @@ function parseChartFromKV(asset, kv) {
   if (kv.line) {
     const lines = parseHorizontalLines(kv.line);
     if (lines) out.horizontalLines = lines;
+  }
+  if (kv.zone) {
+    const zones = parseZones(kv.zone);
+    if (zones) out.zones = zones;
   }
   if (kv.icon) {
     const icons = parseIconMarkers(kv.icon);
@@ -4317,6 +4412,7 @@ function paintInlineChart(el, opts) {
       pad: CHART_PAD_INLINE,
       emaOverlays: st.emaOverlays,
       horizontalLines: st.horizontalLines,
+      zones: st.zones,
       iconMarkers: st.iconMarkers,
       ohlcPoints: st.ohlcPoints,
       coinId: st.coinId,
@@ -4373,6 +4469,7 @@ function paintInlineChart(el, opts) {
       liveDot: st.live,
       emaOverlays: st.emaOverlays,
       horizontalLines: st.horizontalLines,
+      zones: st.zones,
       iconMarkers: st.iconMarkers,
       ohlcPoints: st.ohlcPoints,
       coinId: st.coinId,
@@ -4528,6 +4625,7 @@ async function mountInlineChart(el) {
   const accent = coinId ? coinAccent(coinId) : '#F15B24';
   const emaOverlays = params.emaOverlays || null;
   const horizontalLines = params.horizontalLines || null;
+  const zones = params.zones || null;
   const iconMarkers = params.iconMarkers || null;
   const uid = 'nb-' + (el.dataset.uid || Math.random().toString(36).slice(2, 8));
 
@@ -4657,7 +4755,7 @@ async function mountInlineChart(el) {
       chartType: type,
       points, candles, rsiPoints, fngHistory, cycleLines,
       days, currentPrice, accent, height, live, coinId, uid,
-      emaOverlays, horizontalLines, iconMarkers, ohlcPoints, priceOverlays,
+      emaOverlays, horizontalLines, zones, iconMarkers, ohlcPoints, priceOverlays,
       fromDate: params.fromDate,
       fngLevels: params.fngLevels || DEFAULT_FNG_LEVELS,
       showXAxis: !!params.showXAxis,
@@ -6671,6 +6769,8 @@ function bindProgressiveImg(wrap) {
 // Shift is only downward, and only after the cover's top has left the viewport,
 // so the uncovered strip at the top of the frame is already off-screen.
 const COVER_PARALLAX_LAG = 0.4;
+// Layered covers: back lags the most, front moves with the content.
+const COVER_LAYER_LAG = { back: 0.4, mid: 0.2, front: 0 };
 let parallaxRaf = 0;
 function applyCoverParallax() {
   if (prefersReducedMotion()) return;
@@ -6683,6 +6783,13 @@ function applyCoverParallax() {
     if (rect.bottom < 0 || rect.top > vh) continue;
     const scrolled = Math.max(0, -rect.top);
     cover.style.setProperty('--parallax', `${(scrolled * COVER_PARALLAX_LAG).toFixed(1)}px`);
+    if (cover.classList.contains('cover-layers')) {
+      const layers = cover.querySelectorAll('.cover-layer');
+      for (let j = 0; j < layers.length; j++) {
+        const lag = COVER_LAYER_LAG[layers[j].dataset.layer] || 0;
+        layers[j].style.setProperty('--parallax', `${(scrolled * lag).toFixed(1)}px`);
+      }
+    }
   }
 }
 function scheduleCoverParallax() {
@@ -6746,6 +6853,80 @@ function progressiveImgEl(src, className, opts) {
   if (t) t.src = thumb;
   f.src = full;
   return wrap;
+}
+
+/**
+ * Valid layer set for a post, or null. A post has layers only when `back` exists
+ * and at least one of `mid` / `front` does; otherwise the composite cover is used.
+ */
+function coverLayerList(layers) {
+  if (!layers || typeof layers !== 'object') return null;
+  const ok = (v) => typeof v === 'string' && v.length > 0;
+  if (!ok(layers.back) || (!ok(layers.mid) && !ok(layers.front))) return null;
+  return ['back', 'mid', 'front'].filter((k) => ok(layers[k])).map((k) => ({ key: k, src: layers[k] }));
+}
+
+/**
+ * Post cover node: a layered stack (back → mid → front, each with its own
+ * parallax lag) when `post.coverLayers` is valid, else the single progressive
+ * cover. The stack shares the single cover's frame and crop, keeps the blur
+ * thumbnail until every layer has loaded, and swaps itself for the composite
+ * `post.cover` if any layer fails.
+ */
+function postCoverEl(post, className, opts) {
+  const layers = coverLayerList(post.coverLayers);
+  if (!layers) return progressiveImgEl(post.cover, className, opts);
+  const fullWidth = (opts && opts.fullWidth) || 1200;
+  const { thumb } = progressiveImgAttrs(post.cover, opts);
+  const wrap = el('span', `lazy-img cover-layers ${className}`);
+  wrap.dataset.lazyBound = '1'; // own load handling; skip bindProgressiveImg
+  if (thumb) {
+    const t = el('img', 'lazy-img__thumb');
+    t.alt = '';
+    t.decoding = 'async';
+    t.setAttribute('aria-hidden', 'true');
+    t.src = thumb;
+    wrap.appendChild(t);
+  }
+  let pending = layers.length;
+  let failed = false;
+  const fallback = () => {
+    if (failed) return;
+    failed = true;
+    const single = progressiveImgEl(post.cover, className, opts);
+    if (wrap.parentNode) {
+      wrap.replaceWith(single);
+      scheduleCoverParallax();
+    } else {
+      wrap._coverFallback = single;
+    }
+  };
+  for (const layer of layers) {
+    const img = el('img', 'cover-layer');
+    img.alt = '';
+    img.decoding = 'async';
+    img.dataset.layer = layer.key;
+    let settled = false;
+    const done = () => {
+      if (settled || failed) return;
+      if (!img.naturalWidth) { fallback(); return; }
+      settled = true;
+      pending -= 1;
+      if (pending === 0) wrap.classList.add('is-loaded');
+    };
+    img.addEventListener('load', done);
+    img.addEventListener('error', fallback, { once: true });
+    img.src = resizeNotionImageUrl(layer.src, fullWidth) || layer.src;
+    if (img.complete && img.naturalWidth) done();
+    wrap.appendChild(img);
+  }
+  return wrap;
+}
+
+/** Append a post cover; a stack that already failed before insert falls back here. */
+function appendPostCover(parent, post, className, opts) {
+  const node = postCoverEl(post, className, opts);
+  parent.appendChild(node._coverFallback || node);
 }
 
 /** HTML string variant for renderBlocks(). Call hydrateLazyImages() after insert. */
@@ -7123,11 +7304,11 @@ function renderCard(post) {
   card.addEventListener('click', () => openPost(post.id));
   if (post.cover) {
     // Cover: full ~800px (app extractCoverImage), thumb from Thumbnail prop or ?width=40.
-    card.appendChild(progressiveImgEl(post.cover, 'card__cover', {
+    appendPostCover(card, post, 'card__cover', {
       fullWidth: 800,
       thumbWidth: 40,
       thumbUrl: post.thumbnail || null,
-    }));
+    });
   }
   const body = el('div', 'card__body');
   body.appendChild(authorRow(post));
@@ -7295,6 +7476,7 @@ let feedLoadSeq = 0;
 // Stale-while-revalidate: render the cached feed instantly, then refresh from the network.
 // When selectedTag !== 'all', the Worker scopes the Notion query via ?tag=.
 async function loadFeed() {
+  if (isMockPreview()) { loadPreviewFeed(); return; }
   const requestedTag = selectedTag || 'all';
   const seq = ++feedLoadSeq;
   const cacheKey = feedCacheKey(requestedTag);
@@ -7483,11 +7665,11 @@ function renderPostModal(post) {
   const c = $('modal-content');
   c.replaceChildren();
   if (post.cover) {
-    c.appendChild(progressiveImgEl(post.cover, 'modal__cover', {
+    appendPostCover(c, post, 'modal__cover', {
       fullWidth: 800,
       thumbWidth: 40,
       thumbUrl: post.thumbnail || null,
-    }));
+    });
   }
   const body = el('div', 'modal__body');
   body.appendChild(authorRow(post));
@@ -8581,6 +8763,13 @@ function mockCover(from, to, glyph, w = 560, h = 360) {
   const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='${from}'/><stop offset='1' stop-color='${to}'/></linearGradient></defs><rect width='${w}' height='${h}' fill='url(#g)'/><text x='50%' y='56%' font-size='${Math.round(Math.min(w, h) * 0.34)}' text-anchor='middle' fill='rgba(255,255,255,.9)'>${glyph}</text></svg>`;
   return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
 }
+/** Transparent SVG layer for the layered-cover preview (same size as mockCover). */
+function mockLayer(body, w = 560, h = 360) {
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}'>${body}</svg>`;
+  return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+}
+/** Localhost `?mock` → static preview feed instead of the Worker. */
+const isMockPreview = () => isLocalHost() && new URLSearchParams(location.search).has('mock');
 function loadPreviewFeed() {
   const h2 = new Date(Date.now() - 2 * 3600000).toISOString();
   const d1 = new Date(Date.now() - 26 * 3600000).toISOString();
@@ -8592,8 +8781,15 @@ function loadPreviewFeed() {
     {
       id: 'm1', title: 'Bitcoin rompe resistência e mira nova máxima', icon: '🚀',
       cover: mockCover('#F15B24', '#B53D15', '₿'), author: { name: 'Crypto Bros', avatar: null },
+      coverLayers: {
+        back: mockCover('#F15B24', '#B53D15', ''),
+        mid: mockLayer(`<circle cx='280' cy='190' r='120' fill='rgba(255,255,255,.25)'/><circle cx='280' cy='190' r='70' fill='rgba(255,255,255,.35)'/>`),
+        front: mockLayer(`<text x='50%' y='60%' font-size='122' text-anchor='middle' fill='#fff'>₿</text>`),
+      },
       tags: [{ name: 'Notícias', color: 'blue' }], publishedAt: h2, hasDivider: true, excerpt: '',
       previewBlocks: [
+        { type: 'paragraph', paragraph: { rich_text: [{ plain_text: '{{chart:BTC;date:2026-12-15;type:line;time:3m;line:60000|||red|0.8|dashed|Stop;zone:62000|58000|2026-11-10||amber|0.2|Zona de DCA,80000|84000|||green;axes:y}}', annotations: {} }] } },
+        { type: 'paragraph', paragraph: { rich_text: [{ plain_text: '{{chart:BTC;date:now;type:candle;time:3m;zone:50000|56000|||amber||DCA,1|bad|||blue;axes:y}}', annotations: {} }] } },
         { type: 'paragraph', paragraph: { rich_text: [
           { plain_text: 'O par ', annotations: {} }, { plain_text: 'BTC/USD', annotations: { bold: true } },
           { plain_text: ' superou os US$ 72 mil com volume crescente.', annotations: {} }] } },
@@ -8638,6 +8834,7 @@ function loadPreviewFeed() {
     icon: i === 0 ? { url: './icon.png' } : { emoji: ['📰', '📉', '🧠', '🪙', '⚡'][i % 5] },
     publishedAt: new Date(Date.now() - (i + 2) * 86400000).toISOString(),
   }));
+  for (const p of feedPosts) postCache[p.id] = { ...p, blocks: p.previewBlocks };
   selectedTag = 'all';
   historyPage = 0;
   renderTags();
