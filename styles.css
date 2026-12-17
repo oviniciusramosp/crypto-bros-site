@@ -1538,7 +1538,24 @@ body.modal-open {
   will-change: transform;
   transform: translate3d(0, var(--parallax, 0px), 0) scale(1.08);
 }
+/* Layered cover: back → mid → front share the single cover's frame and crop.
+   Each layer reads its own --parallax (set per layer by JS). Hidden until
+   every layer has loaded so a partial stack never shows. */
+.cover-layers .cover-layer {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  object-fit: cover;
+  opacity: 0;
+  will-change: transform;
+  transform: translate3d(0, var(--parallax, 0px), 0);
+}
+.cover-layers.is-loaded .cover-layer { opacity: 1; }
 @media (prefers-reduced-motion: reduce) {
+  .cover-layers .cover-layer { will-change: auto; transform: none; }
   .lazy-img.card__cover .lazy-img__full,
   .lazy-img.modal__cover .lazy-img__full {
     will-change: auto; transform: none;
